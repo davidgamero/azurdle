@@ -29,7 +29,7 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
     await expect(row).toContainText('Locked');
     await expect(row.locator('.hint-content')).toHaveCount(0);
   }
-  await expect(page.getByRole('heading', { name: 'Identify this Azure service' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();
   const search = page.getByRole('combobox', { name: 'Which Azure service is this?' });
   await search.fill(answer.name);
   await expect(page.getByRole('option').first()).toHaveText(answer.name.replace(/^Azure\s+/i, ''));
@@ -95,7 +95,7 @@ test('directory, no matches, dialog keyboard dismissal, and portal navigation', 
   await expect(page.locator('.directory-list img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Identify this Azure service' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();
   await openMenu(page, 'Game');
   await page.getByRole('menuitem', { name: 'New practice', exact: true }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
@@ -166,7 +166,7 @@ test('short screens keep primary actions and navigation accessible', async ({ pa
   await openMenu(page, 'Game');
   await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Identify this Azure service' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

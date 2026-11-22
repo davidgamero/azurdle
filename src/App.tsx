@@ -81,7 +81,7 @@ function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: 
   }
   return <>
     <header className="game-heading">
-      <h1>Identify this Azure service</h1>
+      <h1>The daily Azure service guessing game</h1>
       {!finished && <span className="attempt-counter" aria-label={`${MAX_ATTEMPTS - game.attempts.length} ${MAX_ATTEMPTS - game.attempts.length === 1 ? 'attempt' : 'attempts'} remaining`}>{stage + 1} / {MAX_ATTEMPTS}</span>}
     </header>
     <section className="hint-rows" aria-label="Mystery service clues">
