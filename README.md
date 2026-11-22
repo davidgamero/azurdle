@@ -24,8 +24,18 @@ The welcome is remembered in this browser.
    **icon → categories → initials → description preview → full description**.
 4. Each hint has its own row, with future hints grayed out. Your numbered guess
    and its service icon appear beneath the hint used. Skips are numbered too.
-5. Copy a spoiler-free five-tile result grid, or keep learning in unlimited
+5. Copy a spoiler-free result message, or keep learning in unlimited
    practice mode. 🟥 incorrect · 🟨 right category · ⬜ skipped · 🟩 correct · ⬛ unused.
+
+Copied messages include only used attempts, one tile per line:
+
+```text
+I beat Azurdle in 3 guesses!
+⬜
+🟨
+🟩
+https://davidgamero.github.io/azurdle/
+```
 
 **Right category** means the guess shares at least one of Microsoft's published product
 categories with the answer. The catalog contains 21 non-exclusive categories,

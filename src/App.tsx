@@ -58,7 +58,7 @@ function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: 
   const [manualShare, setManualShare] = useState(false);
   const finished = isFinished(game), won = isWon(game);
   const stage = Math.min(game.attempts.length, MAX_ATTEMPTS - 1);
-  const shareValue = shareText(game, mode, date, new URL(import.meta.env.BASE_URL, window.location.href).href);
+  const shareValue = shareText(game, new URL(import.meta.env.BASE_URL, window.location.href).href);
   useEffect(() => {
     setStorageFailed(!save(storageKey, game));
     if (mode === 'daily' && isFinished(game)) onRecord({ date, won: isWon(game), attempts: game.attempts.length });

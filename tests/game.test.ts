@@ -79,7 +79,7 @@ test('close guesses share official categories but still use an attempt without w
   assert.equal(isWon(game), false);
   assert.equal(game.attempts.length, 1);
   game = makeAttempt(game, answerId);
-  assert.equal(shareText(game, 'daily', '2026-11-20', 'https://example.com').split('\n')[1], '🟨🟩⬛⬛⬛');
+  assert.equal(shareText(game, 'https://example.com'), 'I beat Azurdle in 2 guesses!\n🟨\n🟩\nhttps://example.com');
 });
 
 test('clues progress to the complete published description and share text is spoiler-free', () => {
@@ -88,14 +88,14 @@ test('clues progress to the complete published description and share text is spo
   assert.equal(clueText(answer, 2), 'KV');
   assert.equal(clueText(answer, 4), answer.description);
   assert.ok(clueText(answer, 3).length < answer.description.length + 2);
-  const text = shareText({ answerId: answer.id, attempts: [{ id: null }, { id: answer.id }] }, 'daily', '2026-11-20', 'https://example.com/azurdle/');
-  assert.equal(text.split('\n')[1], '⬜🟩⬛⬛⬛');
-  assert.ok(text.includes('2/5'));
+  const text = shareText({ answerId: answer.id, attempts: [{ id: null }, { id: answer.id }] }, 'https://example.com/azurdle/');
+  assert.equal(text, 'I beat Azurdle in 2 guesses!\n⬜\n🟩\nhttps://example.com/azurdle/');
+  assert.equal(shareText({ answerId: answer.id, attempts: [{ id: answer.id }] }, 'https://example.com'), 'I beat Azurdle in 1 guess!\n🟩\nhttps://example.com');
   assert.ok(!text.includes(answer.name));
   const mixed = { answerId: answer.id, attempts: [{ id: 'batch' }, { id: null }, { id: answer.id }] };
   assert.deepEqual(resultTiles(mixed).map((tile) => tile.state), ['wrong', 'skipped', 'correct', 'unused', 'unused']);
   const loss = { answerId: answer.id, attempts: Array.from({ length: 5 }, () => ({ id: null })) };
-  assert.ok(shareText(loss, 'daily', '2026-11-20', 'https://example.com').includes('X/5\n⬜⬜⬜⬜⬜'));
+  assert.equal(shareText(loss, 'https://example.com'), "I couldn't beat Azurdle in 5 guesses!\n⬜\n⬜\n⬜\n⬜\n⬜\nhttps://example.com");
 });
 
 test('streaks respect missed days, losses, and unfinished today; duplicate records are idempotent', () => {

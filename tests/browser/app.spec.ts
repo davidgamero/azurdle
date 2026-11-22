@@ -49,9 +49,8 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   await page.getByRole('button', { name: 'Copy result' }).click();
   await expect(page.getByText('Copied!')).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text.split('\n')[0]).toBe('Azurdle #1 (2026-11-20)  1/5');
-  expect(text).toContain('1/5');
-  expect(text.split('\n')[1]).toBe('🟩⬛⬛⬛⬛');
+  expect(text.split('\n')[0]).toBe('I beat Azurdle in 1 guess!');
+  expect(text.split('\n')[1]).toBe('🟩');
   expect(text.split('\n')[2]).toBe(new URL('./', page.url()).href);
   await expect(page.getByRole('group', { name: 'Shareable result grid' }).getByRole('img')).toHaveCount(5);
   expect(text).not.toContain(answer.name);
@@ -195,7 +194,7 @@ test('fuzzy matches highlight, tap submits once, and close guesses share yellow 
   await expect(page.getByRole('group', { name: 'Shareable result grid' })).toHaveText('🟨🟩⬛⬛⬛');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Copy result' }).click();
-  expect((await page.evaluate(() => navigator.clipboard.readText())).split('\n')[1]).toBe('🟨🟩⬛⬛⬛');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle in 2 guesses!\n🟨\n🟩\n${new URL('./', page.url()).href}`);
 });
 
 test('arrow keys change the submitted suggestion and empty searches do not guess', async ({ page }) => {

@@ -182,8 +182,9 @@ export function resultTiles(game: Game) {
   });
 }
 
-export function shareText(game: Game, mode: Mode, date: string, url: string): string {
-  const label = mode === 'daily' ? `#${puzzleNumber(date)} (${date})` : 'Practice';
-  const tiles = resultTiles(game).map((tile) => tile.emoji).join('');
-  return `Azurdle ${label}  ${isWon(game) ? game.attempts.length : 'X'}/${MAX_ATTEMPTS}\n${tiles}\n${url}`;
+export function shareText(game: Game, url: string): string {
+  const count = game.attempts.length;
+  const headline = `I ${isWon(game) ? 'beat' : "couldn't beat"} Azurdle in ${count} ${count === 1 ? 'guess' : 'guesses'}!`;
+  const tiles = resultTiles(game).slice(0, count).map((tile) => tile.emoji).join('\n');
+  return `${headline}\n${tiles}\n${url}`;
 }
