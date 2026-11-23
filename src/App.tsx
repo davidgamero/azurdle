@@ -21,6 +21,7 @@ function Directory() {
     </div>
     <div className="directory-count" role="status">{results.length} services</div>
     <div className="directory-list">{results.map((service) => <a key={service.id} href={service.url} target="_blank" rel="noreferrer" className="directory-service">
+      <ServiceIcon service={service}/>
       <div><strong>{service.name} ↗</strong><p>{service.description}</p></div>
     </a>)}{!results.length && <p>No matching services.</p>}</div>
   </>;
@@ -44,7 +45,8 @@ function Help() {
     <p>Type a service name. Tap a match or press <strong>Enter</strong> to guess the highlighted result.</p>
     <p><strong className="close-text">Right category</strong> means your guess shares a category with the answer, using <a href={catalog.source} target="_blank" rel="noreferrer">Microsoft’s service categories</a>. These guesses use an attempt and appear yellow in your result grid.</p>
     <p>Daily puzzles reset at midnight UTC. Find unlimited practice under <strong>Game</strong>.</p>
-    <p className="fine-print">Initials omit “Azure”, “Microsoft”, and parenthesized text. Skip uses an attempt.</p>
+    <p className="fine-print">First letter ignores “Azure” and “Microsoft”. Skip uses an attempt.</p>
+    <p className="fine-print">Answer words are hidden to avoid spoilers.</p>
   </>;
 }
 
@@ -91,7 +93,7 @@ function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: 
         const feedback = guess ? guessFeedback(answer.id, guess.id) : null;
         return <section key={name} aria-label={`${name} hint`} className={`hint-row ${unlocked ? 'unlocked' : 'locked'} ${!finished && index === stage ? 'current' : ''}`}>
           <div className="hint-label"><span className="hint-number" aria-hidden="true">{index + 1}</span><h2>{name}</h2>{!unlocked && <span className="sr-only">Locked</span>}</div>
-          {unlocked && <div className="hint-content">{index === 0 ? <div className="icon-stage"><ServiceIcon service={answer} mystery={!finished}/></div> : <p className={index === 2 ? 'initials-clue' : ''}>{clueText(answer, index)}</p>}</div>}
+          {unlocked && <div className="hint-content">{index === 0 ? <div className="icon-stage"><ServiceIcon service={answer} mystery={!finished}/></div> : <p className={index === 4 ? 'first-letter-clue' : ''}>{clueText(answer, index)}</p>}</div>}
           {guess && feedback && <div className={`hint-guess ${feedback.state}`}>
             <span className="guess-label">Guess {index + 1}:</span>
             {guess.id && <ServiceIcon service={byId.get(guess.id)!}/>}
@@ -101,6 +103,7 @@ function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: 
         </section>;
       })}
     </section>
+    {stage >= 2 && <p className="fine-print clue-note">Answer words are hidden to avoid spoilers.</p>}
     <div role="status" className="sr-only">{announcement}</div>
     {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section className="result-panel" aria-label="Game result">
       <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p><h2>{answer.name}</h2><a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>

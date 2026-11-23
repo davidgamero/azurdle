@@ -12,7 +12,7 @@ export const playable = services.filter((service) => service.playable);
 export const MAX_ATTEMPTS = 5;
 export const EPOCH = Date.UTC(2026, 10, 20);
 export const DAY = 86_400_000;
-export const clueNames = ['Icon', 'Category', 'Initials', 'Preview', 'Description'];
+export const clueNames = ['Icon', 'Category', 'Preview', 'Description', 'First letter'];
 export const utcDate = (date = new Date()) => date.toISOString().slice(0, 10);
 export const puzzleNumber = (date: string) => Math.floor((Date.parse(date) - EPOCH) / DAY) + 1;
 
@@ -110,16 +110,22 @@ export function searchServices(query: string, excluded: string[] = []): Service[
 }
 
 export const shortName = (service: Service) => service.name.replace(/^(Microsoft|Azure) /, '').replace(/\s*\([^)]*\)/g, '');
+
+function hideAnswerWords(service: Service, text: string): string {
+  // Match complete words, including acronyms, without masking unrelated substrings.
+  const words = new Set((service.name.match(/[\p{L}\p{N}]+/gu) ?? []).map((word) => word.toLowerCase()));
+  return text.replace(/[\p{L}\p{N}]+/gu, (word) => words.has(word.toLowerCase()) ? '[hidden]' : word);
+}
+
 export function clueText(service: Service, stage: number): string {
-  const words = shortName(service).split(/\s+/);
   switch (stage) {
     case 1: return service.categories.join(' · ');
-    case 2: return words.map((word) => word[0]).join('');
-    case 3: {
+    case 2: {
       const description = service.description.split(' ');
-      return description.slice(0, Math.max(2, Math.ceil(description.length / 2))).join(' ') + ' …';
+      return hideAnswerWords(service, description.slice(0, Math.max(2, Math.ceil(description.length / 2))).join(' ')) + ' …';
     }
-    case 4: return service.description;
+    case 3: return hideAnswerWords(service, service.description);
+    case 4: return shortName(service).match(/[a-z]/i)?.[0].toUpperCase() ?? '';
     default: return 'Identify the service from its official Azure icon.';
   }
 }

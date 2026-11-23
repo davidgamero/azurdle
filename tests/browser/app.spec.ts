@@ -24,7 +24,7 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   await expect(page.getByRole('img', { name: 'Mystery Azure service icon' })).toBeVisible();
   await expect(page.locator('.hint-row')).toHaveCount(5);
   await expect(page.locator('.hint-row.locked')).toHaveCount(4);
-  for (const name of ['Category', 'Initials', 'Preview', 'Description']) {
+  for (const name of ['Category', 'Preview', 'Description', 'First letter']) {
     const row = page.getByRole('region', { name: `${name} hint`, exact: true });
     await expect(row).toContainText('Locked');
     await expect(row.locator('.hint-content')).toHaveCount(0);
@@ -57,7 +57,7 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   expect(errors).toEqual([]);
 });
 
-test('wrong guesses and skips progressively unlock the full description and loss', async ({ page }) => {
+test('wrong guesses and skips unlock preview, description, then a single first letter', async ({ page }) => {
   const wrong = services.find((s) => s.id !== answer.id)!;
   const search = page.getByRole('combobox', { name: 'Which Azure service is this?' });
   await search.fill(wrong.name);
@@ -69,10 +69,16 @@ test('wrong guesses and skips progressively unlock the full description and loss
   await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Category hint' }).locator('.hint-guess')).toContainText('Skipped');
-  await expect(page.locator('.initials-clue')).toHaveText(clueText(answer, 2));
+  await expect(page.getByRole('region', { name: 'Preview hint' })).toContainText(clueText(answer, 2));
+  await expect(page.locator('.clue-note')).toHaveText('Answer words are hidden to avoid spoilers.');
+  await expect(page.locator('.first-letter-clue')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Mystery service clues' })).not.toContainText('▰');
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Description hint' })).toContainText(answer.description);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Description hint' })).toContainText(clueText(answer, 3));
+  await expect(page.getByRole('region', { name: 'First letter hint' })).toContainText('Locked');
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(page.locator('.first-letter-clue')).toHaveText(clueText(answer, 4));
+  await expect(page.locator('.first-letter-clue')).toHaveText(/^[A-Z]$/);
   await expect(page.getByLabel('1 attempt remaining', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skip and reveal answer' }).click();
   await expect(page.getByRole('region', { name: 'Game result' })).toContainText('Out of guesses');
@@ -92,7 +98,10 @@ test('directory, no matches, dialog keyboard dismissal, and portal navigation', 
   await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search directory' }).fill('AKS');
   await expect(page.getByRole('dialog').getByRole('link', { name: /Azure Kubernetes Service/ })).toBeVisible();
-  await expect(page.locator('.directory-list img')).toHaveCount(0);
+  const serviceIcon = page.getByRole('dialog').getByRole('link', { name: /Azure Kubernetes Service/ }).locator('img');
+  await expect(serviceIcon).toBeVisible();
+  await expect(serviceIcon).toHaveAttribute('src', /icons\/azure-kubernetes-service-aks\.svg$/);
+  await expect.poll(() => serviceIcon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();

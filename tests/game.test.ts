@@ -82,12 +82,16 @@ test('close guesses share official categories but still use an attempt without w
   assert.equal(shareText(game, 'https://example.com'), 'I beat Azurdle in 2 guesses!\n🟨\n🟩\nhttps://example.com');
 });
 
-test('clues progress to the complete published description and share text is spoiler-free', () => {
+test('clues end with one first letter after the description and share text is spoiler-free', () => {
   const answer = byId.get('azure-key-vault')!;
-  assert.deepEqual(clueNames, ['Icon', 'Category', 'Initials', 'Preview', 'Description']);
-  assert.equal(clueText(answer, 2), 'KV');
-  assert.equal(clueText(answer, 4), answer.description);
-  assert.ok(clueText(answer, 3).length < answer.description.length + 2);
+  assert.deepEqual(clueNames, ['Icon', 'Category', 'Preview', 'Description', 'First letter']);
+  assert.equal(clueText(answer, 4), 'K');
+  assert.equal(clueText(searchServices('AKS')[0], 4), 'K');
+  assert.equal(clueText({ ...answer, name: 'Microsoft Defender for Cloud' }, 4), 'D');
+  assert.equal(clueText({ ...answer, name: '.NET' }, 4), 'N');
+  for (const service of services) assert.match(clueText(service, 4), /^[A-Z]$/);
+  assert.ok(clueText(answer, 3).length > 0);
+  assert.ok(clueText(answer, 2).endsWith(' …'));
   const text = shareText({ answerId: answer.id, attempts: [{ id: null }, { id: answer.id }] }, 'https://example.com/azurdle/');
   assert.equal(text, 'I beat Azurdle in 2 guesses!\n⬜\n🟩\nhttps://example.com/azurdle/');
   assert.equal(shareText({ answerId: answer.id, attempts: [{ id: answer.id }] }, 'https://example.com'), 'I beat Azurdle in 1 guess!\n🟩\nhttps://example.com');
@@ -96,6 +100,16 @@ test('clues progress to the complete published description and share text is spo
   assert.deepEqual(resultTiles(mixed).map((tile) => tile.state), ['wrong', 'skipped', 'correct', 'unused', 'unused']);
   const loss = { answerId: answer.id, attempts: Array.from({ length: 5 }, () => ({ id: null })) };
   assert.equal(shareText(loss, 'https://example.com'), "I couldn't beat Azurdle in 5 guesses!\n⬜\n⬜\n⬜\n⬜\n⬜\nhttps://example.com");
+});
+
+test('text clues hide answer words without exposing case, acronyms, or hyphenated matches', () => {
+  const service = { ...byId.get('azure-key-vault')!, description: 'Key Vault keeps secrets safe across your organization.' };
+  assert.equal(clueText(service, 2), '[hidden] [hidden] keeps secrets …');
+  assert.equal(clueText(service, 3), '[hidden] [hidden] keeps secrets safe across your organization.');
+  assert.equal(clueText({ ...service, description: 'Azure KEY vault protects keys; keyboard vaults stay readable. Key-vault works.' }, 3), '[hidden] [hidden] [hidden] protects keys; keyboard vaults stay readable. [hidden]-[hidden] works.');
+  assert.equal(clueText({ ...service, name: 'Azure Kubernetes Service (AKS)', description: 'AKS runs kubernetes. Services are available on Azure.' }, 3), '[hidden] runs [hidden]. Services are available on [hidden].');
+  assert.equal(clueText({ ...service, name: '.NET', description: 'Use .NET on the internet.' }, 3), 'Use .[hidden] on the internet.');
+  assert.equal(service.description, 'Key Vault keeps secrets safe across your organization.');
 });
 
 test('streaks respect missed days, losses, and unfinished today; duplicate records are idempotent', () => {

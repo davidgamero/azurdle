@@ -21,7 +21,11 @@ The welcome is remembered in this browser.
    the input in a scrollable, in-flow list. Visual-viewport sizing and keyboard
    scroll space keep suggestions reachable in mobile Safari.
 3. Each wrong guess or **Skip** consumes one of five attempts and reveals a clue:
-   **icon → categories → initials → description preview → full description**.
+   **icon → categories → description preview → full description → first letter**.
+   The final clue shows one letter, ignoring a leading “Azure” or “Microsoft”.
+   Preview and description replace whole words from the answer (case-insensitive,
+   including its acronym) with `[hidden]` to prevent spoilers. A note explains this
+   when the text clues unlock; the service directory keeps the original descriptions.
 4. Each hint has its own row, with future hints grayed out. Your numbered guess
    and its service icon appear beneath the hint used. Skips are numbered too.
 5. Copy a spoiler-free result message, or keep learning in unlimited
@@ -93,13 +97,15 @@ The initial catalog includes **200 distinct products** from Microsoft's current
 [Azure product directory](https://azure.microsoft.com/en-us/products/). Every
 published product card with a description and product link is imported;
 repeated cards are deduplicated by URL and their categories are merged.
-The final clue is the complete summary published in this directory, rather
-than an entire product page.
+The description clue uses the complete summary published in this directory,
+rather than an entire product page, with answer words hidden during play.
 
 **180 products have matched official icons** from the architecture icon pack or
 Microsoft's documentation hub. Products without matched icons are still
 searchable, but cannot be puzzle answers. Search results never show icons;
-icons appear in the first puzzle clue and beside submitted guesses.
+icons appear in the first puzzle clue, beside submitted guesses, and alongside
+each service in the service directory. Directory entries without a matched
+official icon use the bundled fallback.
 This catalog reflects Microsoft's published directory, including related
 developer products. It is not a list of every Azure resource-provider type.
 

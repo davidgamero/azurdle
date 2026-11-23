@@ -85,7 +85,7 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .hint-row:first-child .hint-label { align-self: center; }
 .icon-stage { display: flex; justify-content: flex-start; align-items: center; min-height: 48px; }
 .icon-stage .service-icon { width: 48px; height: 48px; object-fit: contain; }
-.hint-content .initials-clue { font: 18px/1.6 Consolas, monospace; color: #0067b8; overflow-wrap: anywhere; }
+.hint-content .first-letter-clue { font: 18px/1.6 Consolas, monospace; color: #0067b8; overflow-wrap: anywhere; }
 .hint-guess { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 41px; border-top: 1px solid #edf0f3; font-size: 13px; line-height: 1.5; background: #fafbfc; }
 .guess-label { white-space: nowrap; flex-shrink: 0; color: var(--muted); }
 .hint-guess .service-icon { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
@@ -178,7 +178,9 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .directory-filters select { max-width: 45%; }
 .directory-count { font-size: 12px; color: var(--muted); margin: 12px 0; }
 .directory-list { max-height: 52dvh; overflow: auto; border: 1px solid var(--border); border-radius: 3px; background: white; }
-.directory-service { display: flex; padding: 16px; border-bottom: 1px solid #e5eaf0; text-decoration: none; }
+.directory-service { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid #e5eaf0; text-decoration: none; }
+.directory-service .service-icon { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.directory-service>div { min-width: 0; overflow-wrap: anywhere; }
 .directory-service:hover { background: #f0f7fd; }
 .directory-service strong { font-size: 14px; font-weight: 600; }
 .directory-service p { font-size: 12px; color: #67717c; margin: 6px 0 0; }
