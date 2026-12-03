@@ -2,7 +2,7 @@
 
 **One Azure service. Five clues. A daily cloud challenge.**
 
-[Play Azurdle](https://davidgamero.github.io/azurdle/)
+[Play Azurdle](https://azurdle.cloud/)
 
 A daily Azure-service guessing game with a compact Azure Portal-inspired interface.
 Built with React, TypeScript, and Vite. Runs entirely on static GitHub Pages:
@@ -38,7 +38,7 @@ I beat Azurdle in 3 guesses!
 ⬜
 🟨
 🟩
-https://davidgamero.github.io/azurdle/
+https://azurdle.cloud/
 ```
 
 **Right category** means the guess shares at least one of Microsoft's published product
@@ -72,7 +72,7 @@ saves remain intact under `azurdle:v1:` and are not mixed into the new scores.
 Every practice round gets an opaque code and a URL such as:
 
 ```text
-https://davidgamero.github.io/azurdle/?practice=p1-1k69htu-cafebabe
+https://azurdle.cloud/?practice=p1-1k69htu-cafebabe
 ```
 
 - **Copy link** shares the current puzzle before or after playing it. A fresh
@@ -93,7 +93,7 @@ Example copied practice result:
 I beat Azurdle practice p1-1k69htu-cafebabe in 2 guesses!
 ⬜
 🟩
-https://davidgamero.github.io/azurdle/?practice=p1-1k69htu-cafebabe
+https://azurdle.cloud/?practice=p1-1k69htu-cafebabe
 ```
 
 The `p1` format hashes stable service IDs using a fixed FNV-1a-based mapping and
