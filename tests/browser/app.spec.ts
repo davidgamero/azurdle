@@ -175,7 +175,7 @@ test('short screens keep primary actions and navigation accessible', async ({ pa
   await openMenu(page, 'Game');
   await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Azure service practice' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

@@ -1,0 +1,122 @@
+import { test, expect, type Page } from '@playwright/test';
+import { makePracticeCode, practiceFromCode } from '../../src/game';
+
+const code = makePracticeCode('azure-key-vault', 'cafebabe');
+async function openMenu(page: Page, name: string) {
+  const toggle = page.getByRole('button', { name: 'Open navigation' });
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
+  await page.goto('/');
+  await page.getByRole('button', { name: "Let's do it", exact: true }).click();
+});
+
+test('a practice link opens the same service for a fresh recipient and shares its code', async ({ page, context, browser }) => {
+  await page.goto(`/?practice=${code}`);
+  await expect(page.getByRole('heading', { name: 'Azure service practice' })).toBeVisible();
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(code);
+  await expect(page.getByRole('img', { name: 'Mystery Azure service icon' })).toHaveAttribute('src', /azure-key-vault\.svg$/);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy link', exact: true }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).searchParams.get('practice')).toBe(code);
+  expect(link).not.toContain('key-vault');
+
+  const recipient = await browser.newContext({ viewport: page.viewportSize()! });
+  try {
+    const other = await recipient.newPage();
+    await other.goto(link);
+    await expect(other.getByRole('dialog')).toContainText('Guess this shared Azure service puzzle');
+    await other.getByRole('button', { name: "Let's do it", exact: true }).click();
+    await expect(other.getByRole('img', { name: 'Mystery Azure service icon' })).toHaveAttribute('src', /azure-key-vault\.svg$/);
+    await expect(other.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
+    await expect(other.locator('.hint-guess')).toHaveCount(0);
+  } finally { await recipient.close(); }
+
+  await page.reload();
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  await page.getByRole('combobox').fill('Azure Key Vault');
+  await page.getByRole('combobox').press('Enter');
+  await page.getByRole('button', { name: 'Copy result', exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\n${link}`);
+  expect(await page.evaluate(() => localStorage.getItem('azurdle:v2:records'))).toBeNull();
+});
+
+test('new practice, daily switching, and browser history keep separate progress and URLs', async ({ page }) => {
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitem', { name: 'New practice', exact: true }).click();
+  const firstCode = new URL(page.url()).searchParams.get('practice')!;
+  expect(practiceFromCode(firstCode)).not.toBeNull();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitem', { name: 'New practice', exact: true }).click();
+  const secondCode = new URL(page.url()).searchParams.get('practice')!;
+  expect(secondCode).not.toBe(firstCode);
+  expect(practiceFromCode(secondCode)!.answerId).not.toBe(practiceFromCode(firstCode)!.answerId);
+  await expect(page.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(firstCode);
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(secondCode);
+  await expect(page.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Azurdle home' }).click();
+  expect(new URL(page.url()).searchParams.has('practice')).toBe(false);
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(secondCode);
+  expect(new URL(page.url()).searchParams.get('practice')).toBe(secondCode);
+});
+
+test('different codes for the same answer do not share attempts', async ({ page }) => {
+  const secondCode = makePracticeCode('azure-key-vault', '01234567');
+  await page.goto(`/?practice=${code}`);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.goto(`/?practice=${secondCode}`);
+  await expect(page.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
+  await page.goto(`/?practice=${code}`);
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+});
+
+test('invalid practice codes show a clear fallback without resetting the daily game', async ({ page }) => {
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.goto('/?practice=invalid-code');
+  await expect(page.getByText('That practice code is not valid. Showing the daily puzzle.')).toBeVisible();
+  await expect(page.getByText('Daily #1', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Azurdle home' }).click();
+  expect(new URL(page.url()).searchParams.has('practice')).toBe(false);
+  await expect(page.locator('.practice-notice')).toHaveCount(0);
+});
+
+test('the original practice save migrates to a code without losing guesses', async ({ page }) => {
+  const legacy = { answerId: 'azure-key-vault', attempts: [{ id: null }] };
+  await page.evaluate((saved) => localStorage.setItem('azurdle:v2:practice', JSON.stringify(saved)), legacy);
+  await page.reload();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
+  const migratedCode = makePracticeCode('azure-key-vault', '00000000');
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(migratedCode);
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), `azurdle:v2:practice:${migratedCode}`)).toEqual(legacy);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('azurdle:v2:practice')!))).toEqual(legacy);
+  await page.reload();
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+});
+
+test('copyable practice links and results remain available when clipboard access fails', async ({ page }) => {
+  await page.goto(`/?practice=${code}`);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Denied'); } } }));
+  await page.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Practice puzzle link' })).toHaveValue(page.url());
+  await page.getByRole('combobox').fill('Azure Key Vault');
+  await page.getByRole('combobox').press('Enter');
+  await page.getByRole('button', { name: 'Copy result', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Shareable result' })).toHaveValue(`I beat Azurdle practice ${code} in 1 guess!\n🟩\n${page.url()}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

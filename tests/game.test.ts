@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { byId, clueNames, clueText, dailyAnswer, EPOCH, DAY, getStats, guessFeedback, isFinished, isWon, makeAttempt, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate } from '../src/game';
+import { byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, EPOCH, DAY, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, playable, practiceFromCode, practiceFromUrl, practiceUrl, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate } from '../src/game';
 import pool from '../src/data/daily-pool.json' with { type: 'json' };
 
 test('daily schedule is UTC-based, deterministic, and does not repeat within a cycle', () => {
@@ -126,4 +126,50 @@ test('streaks respect missed days, losses, and unfinished today; duplicate recor
   assert.equal(getStats(lost, '2026-11-22').best, 2);
   assert.deepEqual(readRecords('{'), []);
   assert.equal(getStats(records, '2026-11-22').distribution.length, 5);
+});
+
+test('versioned practice hashes round-trip every eligible service without exposing names', () => {
+  assert.equal(makePracticeCode('azure-key-vault', 'cafebabe'), 'p1-1k69htu-cafebabe');
+  const hashes = new Set<string>();
+  for (const service of playable) {
+    const code = makePracticeCode(service.id, '1234abcd');
+    assert.match(code, /^p1-[a-z0-9]{7}-[0-9a-f]{8}$/);
+    assert.ok(!code.includes(service.id));
+    assert.deepEqual(practiceFromCode(code), { code, answerId: service.id });
+    assert.deepEqual(practiceFromCode(code.toUpperCase()), { code, answerId: service.id });
+    hashes.add(code);
+  }
+  assert.equal(hashes.size, playable.length);
+  assert.notEqual(makePracticeCode('azure-key-vault', '00000001'), makePracticeCode('azure-key-vault', '00000002'));
+  const next = createPracticePuzzle('azure-key-vault');
+  assert.notEqual(next.answerId, 'azure-key-vault');
+  assert.deepEqual(practiceFromCode(next.code), next);
+});
+
+test('practice URLs preserve deployment paths and reject malformed or ambiguous codes', () => {
+  const code = makePracticeCode('azure-key-vault', 'cafebabe');
+  const url = practiceUrl('https://example.com/azurdle/?practice=old#game', code);
+  assert.equal(url, `https://example.com/azurdle/?practice=${code}`);
+  assert.deepEqual(practiceFromUrl(url), { puzzle: { code, answerId: 'azure-key-vault' }, invalid: false });
+  assert.deepEqual(practiceFromUrl('https://example.com/azurdle/'), { puzzle: null, invalid: false });
+  for (const value of ['', 'bad', 'p2-1k69htu-cafebabe', 'p1-zzzzzzz-12345678', 'p1-1k69htu-not-a-nonce', '<script>']) {
+    assert.equal(practiceFromCode(value), null);
+    assert.equal(practiceFromUrl(`https://example.com/?practice=${encodeURIComponent(value)}`).invalid, true);
+  }
+  assert.equal(practiceFromUrl(`${url}&practice=${code}`).invalid, true);
+  assert.throws(() => makePracticeCode('unknown-service'));
+  assert.throws(() => makePracticeCode('azure-key-vault', 'invalid'));
+  assert.throws(() => practiceUrl('https://example.com/', 'bad'));
+});
+
+test('practice share text identifies the code and links back to the same puzzle', () => {
+  const code = makePracticeCode('azure-key-vault', 'cafebabe');
+  const game = { answerId: 'azure-key-vault', attempts: [{ id: null }, { id: 'azure-key-vault' }] };
+  const text = shareText(game, 'https://example.com/azurdle/', code);
+  assert.equal(text, `I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\nhttps://example.com/azurdle/?practice=${code}`);
+  assert.ok(!text.includes('Key Vault'));
+  assert.ok(!text.includes('azure-key-vault'));
+  const loss = { answerId: 'azure-key-vault', attempts: Array.from({ length: 5 }, () => ({ id: null })) };
+  assert.ok(shareText(loss, 'https://example.com/', code).startsWith(`I couldn't beat Azurdle practice ${code} in 5 guesses!`));
+  assert.throws(() => shareText(game, 'https://example.com/', makePracticeCode('azure-functions', 'cafebabe')));
 });

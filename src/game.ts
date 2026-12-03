@@ -5,6 +5,7 @@ export type Service = (typeof catalog.services)[number];
 export type Mode = 'daily' | 'practice';
 export type Attempt = { id: string | null };
 export type Game = { answerId: string; attempts: Attempt[] };
+export type PracticePuzzle = { code: string; answerId: string };
 export type DailyRecord = { date: string; won: boolean; attempts: number };
 export const services: Service[] = catalog.services;
 export const byId = new Map(services.map((service) => [service.id, service]));
@@ -40,6 +41,54 @@ export function dailyAnswer(date: string): Service {
 export function practiceAnswer(previous?: string): Service {
   const pool = playable.filter((service) => service.id !== previous);
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Version 1 hashes stable service IDs, not catalog positions. The nonce makes
+// separate practice rounds independent even when they happen to use one service.
+function practiceHash(id: string): string {
+  let hash = 0x811c9dc5;
+  for (const character of `azurdle-practice-v1:${id}`) hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193);
+  return (hash >>> 0).toString(36).padStart(7, '0');
+}
+const practiceByHash = new Map<string, Service>();
+for (const service of playable) {
+  const hash = practiceHash(service.id);
+  if (practiceByHash.has(hash)) throw new Error('Practice code hash collision; preserve v1 codes before changing the catalog.');
+  practiceByHash.set(hash, service);
+}
+
+export function makePracticeCode(answerId: string, nonce = (globalThis.crypto.getRandomValues(new Uint32Array(1))[0] || 1).toString(16).padStart(8, '0')): string {
+  if (!byId.get(answerId)?.playable || !/^[0-9a-f]{8}$/i.test(nonce)) throw new Error('Invalid practice puzzle.');
+  return `p1-${practiceHash(answerId)}-${nonce.toLowerCase()}`;
+}
+
+export function practiceFromCode(value: string | null): PracticePuzzle | null {
+  const code = value?.trim().toLowerCase();
+  const match = code?.match(/^p1-([0-9a-z]{7})-([0-9a-f]{8})$/);
+  if (!match) return null;
+  const answer = practiceByHash.get(match[1]);
+  return answer ? { code: code!, answerId: answer.id } : null;
+}
+
+export function createPracticePuzzle(previousId?: string): PracticePuzzle {
+  const answerId = practiceAnswer(previousId).id;
+  return { code: makePracticeCode(answerId), answerId };
+}
+
+export function practiceFromUrl(url: string): { puzzle: PracticePuzzle | null; invalid: boolean } {
+  const codes = new URL(url).searchParams.getAll('practice');
+  if (!codes.length) return { puzzle: null, invalid: false };
+  const puzzle = codes.length === 1 ? practiceFromCode(codes[0]) : null;
+  return { puzzle, invalid: puzzle === null };
+}
+
+export function practiceUrl(baseUrl: string, code: string): string {
+  const puzzle = practiceFromCode(code);
+  if (!puzzle) throw new Error('Invalid practice code.');
+  const url = new URL(baseUrl);
+  url.searchParams.set('practice', puzzle.code);
+  url.hash = '';
+  return url.href;
 }
 
 export const isWon = (game: Game) => game.attempts.some((attempt) => attempt.id === game.answerId);
@@ -188,9 +237,12 @@ export function resultTiles(game: Game) {
   });
 }
 
-export function shareText(game: Game, url: string): string {
+export function shareText(game: Game, url: string, practiceCode?: string): string {
+  const practice = practiceCode === undefined ? null : practiceFromCode(practiceCode);
+  if (practiceCode !== undefined && (!practice || practice.answerId !== game.answerId)) throw new Error('Practice code does not match this result.');
   const count = game.attempts.length;
-  const headline = `I ${isWon(game) ? 'beat' : "couldn't beat"} Azurdle in ${count} ${count === 1 ? 'guess' : 'guesses'}!`;
+  const label = practice ? `Azurdle practice ${practice.code}` : 'Azurdle';
+  const headline = `I ${isWon(game) ? 'beat' : "couldn't beat"} ${label} in ${count} ${count === 1 ? 'guess' : 'guesses'}!`;
   const tiles = resultTiles(game).slice(0, count).map((tile) => tile.emoji).join('\n');
-  return `${headline}\n${tiles}\n${url}`;
+  return `${headline}\n${tiles}\n${practice ? practiceUrl(url, practice.code) : url}`;
 }

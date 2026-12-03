@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import catalog from './data/catalog.json' with { type: 'json' };
-import { byId, clueNames, clueText, dailyAnswer, getStats, guessFeedback, isFinished, isWon, makeAttempt, MAX_ATTEMPTS, playable, practiceAnswer, puzzleNumber, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate, type DailyRecord, type Game, type Mode } from './game';
+import { byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, playable, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
 import { GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
 
 // Keep the previous six-attempt saves intact and separate from the new rules.
@@ -8,6 +8,22 @@ const STORAGE = 'azurdle:v2:';
 function load(key: string) { try { return localStorage.getItem(STORAGE + key); } catch { return null; } }
 function save(key: string, value: unknown) { try { localStorage.setItem(STORAGE + key, JSON.stringify(value)); return true; } catch { return false; } }
 type Dialog = 'welcome' | 'help' | 'stats' | 'directory' | 'about' | null;
+
+function savedPractice(): PracticePuzzle {
+  try {
+    const lastCode = JSON.parse(load('lastPracticeCode') ?? 'null');
+    const last = typeof lastCode === 'string' ? practiceFromCode(lastCode) : null;
+    if (last) return last;
+    const legacy = JSON.parse(load('practice') ?? 'null');
+    if (byId.get(legacy?.answerId)?.playable) return { answerId: legacy.answerId, code: makePracticeCode(legacy.answerId, '00000000') };
+  } catch { /* Start a fresh round if saved metadata is unavailable or invalid. */ }
+  return createPracticePuzzle();
+}
+const invalidPracticeMessage = 'That practice code is not valid. Showing the daily puzzle.';
+function initialRoute(): { mode: Mode; practice: PracticePuzzle; notice: string } {
+  const link = practiceFromUrl(window.location.href);
+  return { mode: link.puzzle ? 'practice' : 'daily', practice: link.puzzle ?? savedPractice(), notice: link.invalid ? invalidPracticeMessage : '' };
+}
 
 function Directory() {
   const [query, setQuery] = useState('');
@@ -45,27 +61,39 @@ function Help() {
     <p>Type a service name. Tap a match or press <strong>Enter</strong> to guess the highlighted result.</p>
     <p><strong className="close-text">Right category</strong> means your guess shares a category with the answer, using <a href={catalog.source} target="_blank" rel="noreferrer">Microsoft’s service categories</a>. These guesses use an attempt and appear yellow in your result grid.</p>
     <p>Daily puzzles reset at midnight UTC. Find unlimited practice under <strong>Game</strong>.</p>
+    <p>Use <strong>Copy link</strong> to share a practice puzzle. Its code opens the same service for everyone, with progress saved separately for each code.</p>
     <p className="fine-print">First letter ignores “Azure” and “Microsoft”. Skip uses an attempt.</p>
     <p className="fine-print">Answer words are hidden to avoid spoilers.</p>
   </>;
 }
 
-function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: Mode; date: string; practiceId: string; onNewPractice: () => void; onRecord: (record: DailyRecord) => void }) {
+function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onRecord }: { mode: Mode; date: string; practiceId: string; practiceCode: string; onNewPractice: () => void; onRecord: (record: DailyRecord) => void }) {
   const answer = mode === 'daily' ? dailyAnswer(date) : byId.get(practiceId)!;
-  const storageKey = mode === 'daily' ? `daily:${date}` : 'practice';
-  const [game, setGame] = useState<Game>(() => readGame(load(storageKey), answer.id));
+  const storageKey = mode === 'daily' ? `daily:${date}` : `practice:${practiceCode}`;
+  const [game, setGame] = useState<Game>(() => {
+    const stored = load(storageKey);
+    // Migrate the original single practice save only into its stable legacy code.
+    const legacy = mode === 'practice' && practiceCode === makePracticeCode(answer.id, '00000000') ? load('practice') : null;
+    return readGame(stored ?? legacy, answer.id);
+  });
   const [storageFailed, setStorageFailed] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [share, setShare] = useState('');
   const [manualShare, setManualShare] = useState(false);
+  const [linkStatus, setLinkStatus] = useState('');
+  const [manualLink, setManualLink] = useState(false);
   const finished = isFinished(game), won = isWon(game);
   const stage = Math.min(game.attempts.length, MAX_ATTEMPTS - 1);
-  const shareValue = shareText(game, new URL(import.meta.env.BASE_URL, window.location.href).href);
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
+  const puzzleLink = mode === 'practice' ? practiceUrl(baseUrl, practiceCode) : '';
+  const shareValue = shareText(game, baseUrl, mode === 'practice' ? practiceCode : undefined);
   useEffect(() => {
-    setStorageFailed(!save(storageKey, game));
+    const saved = save(storageKey, game);
+    const savedLast = mode === 'practice' ? save('lastPracticeCode', practiceCode) : true;
+    setStorageFailed(!saved || !savedLast);
     if (mode === 'daily' && isFinished(game)) onRecord({ date, won: isWon(game), attempts: game.attempts.length });
     // onRecord uses a state updater; only record when this puzzle changes.
-  }, [game, storageKey, date, mode]);
+  }, [game, storageKey, date, mode, practiceCode]);
   useEffect(() => {
     const sync = (event: StorageEvent) => { if (event.key === STORAGE + storageKey && event.newValue) setGame(readGame(event.newValue, answer.id)); };
     window.addEventListener('storage', sync); return () => window.removeEventListener('storage', sync);
@@ -81,11 +109,20 @@ function GamePanel({ mode, date, practiceId, onNewPractice, onRecord }: { mode: 
     try { await navigator.clipboard.writeText(shareValue); setShare('Copied!'); }
     catch { setManualShare(true); setShare('Select and copy below.'); }
   }
+  async function copyPracticeLink() {
+    try { await navigator.clipboard.writeText(puzzleLink); setLinkStatus('Link copied!'); }
+    catch { setManualLink(true); setLinkStatus('Select and copy the link below.'); }
+  }
   return <>
     <header className="game-heading">
-      <h1>The daily Azure service guessing game</h1>
+      <h1>{mode === 'practice' ? 'Azure service practice' : 'The daily Azure service guessing game'}</h1>
       {!finished && <span className="attempt-counter" aria-label={`${MAX_ATTEMPTS - game.attempts.length} ${MAX_ATTEMPTS - game.attempts.length === 1 ? 'attempt' : 'attempts'} remaining`}>{stage + 1} / {MAX_ATTEMPTS}</span>}
     </header>
+    {mode === 'practice' && <div className="practice-sharing">
+      <div className="practice-share-row"><code aria-label="Practice code">{practiceCode}</code><button className="portal-button" onClick={copyPracticeLink}>Copy link</button></div>
+      <div className="practice-link-status" role="status">{linkStatus}</div>
+      {manualLink && <input className="practice-link" aria-label="Practice puzzle link" value={puzzleLink} readOnly onFocus={(event) => event.target.select()}/>}
+    </div>}
     <section className="hint-rows" aria-label="Mystery service clues">
       {clueNames.map((name, index) => {
         const guess = game.attempts[index];
@@ -121,11 +158,8 @@ export default function App() {
   const compactHeader = useMediaQuery('(max-height: 700px)');
   const [now, setNow] = useState(new Date());
   const date = utcDate(now);
-  const [mode, setMode] = useState<Mode>('daily');
-  const [practiceId, setPracticeId] = useState(() => {
-    try { const id = JSON.parse(load('practice') ?? 'null')?.answerId; if (byId.get(id)?.playable) return id as string; } catch { /* Start a fresh practice puzzle. */ }
-    return practiceAnswer().id;
-  });
+  const [route, setRoute] = useState(initialRoute);
+  const { mode, practice } = route;
   const [dialog, setDialog] = useState<Dialog>(() => load('welcomeSeen') === 'true' ? null : 'welcome');
   const [records, setRecords] = useState(() => readRecords(load('records')));
   useEffect(() => {
@@ -134,6 +168,14 @@ export default function App() {
     window.addEventListener('storage', sync);
     return () => { clearInterval(timer); window.removeEventListener('storage', sync); };
   }, []);
+  useEffect(() => {
+    const navigate = () => {
+      const link = practiceFromUrl(window.location.href);
+      setRoute((current) => ({ mode: link.puzzle ? 'practice' : 'daily', practice: link.puzzle ?? current.practice, notice: link.invalid ? invalidPracticeMessage : '' }));
+    };
+    window.addEventListener('popstate', navigate);
+    return () => window.removeEventListener('popstate', navigate);
+  }, []);
   function record(result: DailyRecord) {
     setRecords((previous) => {
       const merged = readRecords(JSON.stringify([...previous, ...readRecords(load('records')), result]));
@@ -141,14 +183,21 @@ export default function App() {
       save('records', merged); return merged;
     });
   }
-  function switchMode(next: Mode) { setMode(next); }
-  function newPractice() { setPracticeId(practiceAnswer(practiceId).id); switchMode('practice'); }
+  function navigate(next: Mode, puzzle = practice) {
+    const url = new URL(window.location.href);
+    if (next === 'practice') url.searchParams.set('practice', puzzle.code);
+    else url.searchParams.delete('practice');
+    if (url.href !== window.location.href) window.history.pushState(null, '', url.href);
+    setRoute({ mode: next, practice: puzzle, notice: '' });
+  }
+  function switchMode(next: Mode) { navigate(next); }
+  function newPractice() { navigate('practice', createPracticePuzzle(practice.answerId)); }
   function closeDialog() {
     if (dialog === 'welcome') save('welcomeSeen', true);
     setDialog(null);
   }
   const dialogs: Record<Exclude<Dialog, null>, { title: string; body: ReactNode }> = {
-    welcome: { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>Guess the daily Azure service</p></div> },
+    welcome: { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> },
     help: { title: 'How to play', body: <Help/> },
     stats: { title: 'Statistics', body: <Statistics records={records} date={date}/> },
     directory: { title: 'Azure services', body: <Directory/> },
@@ -178,7 +227,7 @@ export default function App() {
     <header className="portal-header"><div className="portal-header-inner"><button className="brand" onClick={() => switchMode('daily')} aria-label="Azurdle home"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><span>Azurdle</span></button>{compactHeader ? navigation : <span className="header-caption">Azure service challenge</span>}</div></header>
     <main className="game-panel">
       {!compactHeader && navigation}
-      <div className="game-content"><GamePanel key={mode === 'daily' ? `daily-${date}` : practiceId} mode={mode} date={date} practiceId={practiceId} onNewPractice={newPractice} onRecord={record}/></div>
+      <div className="game-content">{route.notice && <p className="practice-notice" role="status">{route.notice}</p>}<GamePanel key={mode === 'daily' ? `daily-${date}` : `practice-${practice.code}`} mode={mode} date={date} practiceId={practice.answerId} practiceCode={practice.code} onNewPractice={newPractice} onRecord={record}/></div>
     </main>
     {dialog && <Modal title={dialogs[dialog].title} wide={dialog === 'directory'} actionLabel={dialog === 'welcome' ? "Let's do it" : 'OK'} onClose={closeDialog}>{dialogs[dialog].body}</Modal>}
   </div>;

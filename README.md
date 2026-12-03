@@ -67,6 +67,42 @@ an unfinished current day does not. Practice does not affect daily statistics.
 Five-attempt games use the `azurdle:v2:` storage namespace. Previous six-attempt
 saves remain intact under `azurdle:v1:` and are not mixed into the new scores.
 
+## Share practice puzzles
+
+Every practice round gets an opaque code and a URL such as:
+
+```text
+https://davidgamero.github.io/azurdle/?practice=p1-1k69htu-cafebabe
+```
+
+- **Copy link** shares the current puzzle before or after playing it. A fresh
+  browser opens that exact practice service with no guesses filled in.
+- **Copy result** labels the round as practice, includes its code, and uses the
+  same coded link. Daily results keep their existing format.
+- **New practice** creates a fresh code and a different service. Progress is
+  saved per code, including when separate codes happen to use the same service.
+- Browser back/forward and refresh preserve the linked puzzle. Choosing Daily
+  removes the practice parameter; choosing Practice resumes the latest round.
+- Invalid, unknown-version, or ambiguous codes show a message and the daily
+  puzzle. Practice results never change daily statistics.
+- If copying is unavailable, the link or result is shown as selectable text.
+
+Example copied practice result:
+
+```text
+I beat Azurdle practice p1-1k69htu-cafebabe in 2 guesses!
+⬜
+🟩
+https://davidgamero.github.io/azurdle/?practice=p1-1k69htu-cafebabe
+```
+
+The `p1` format hashes stable service IDs using a fixed FNV-1a-based mapping and
+adds a random round nonce. Reordering or adding catalog entries does not change
+existing codes. Keep IDs and the v1 hash scheme stable; collisions fail checks
+rather than silently choosing a different answer. The all-zero nonce is reserved
+for migrating the original single practice save. That save is retained, and its
+guesses are copied into the code-scoped save when resumed.
+
 ## Develop
 
 Requires Node.js 22+.
@@ -86,8 +122,10 @@ npm run preview
 
 Browser tests cover keyboard search, wins/losses, progressive clues, result
 sharing, reloading, stats, UTC rollover, unavailable storage, directory filters,
-short-screen layouts, and keyboard-accessible portal menus. WebKit tests cover
-suggestion placement, a simulated keyboard viewport, and compact navigation.
+short-screen layouts, and keyboard-accessible portal menus. Shared-practice tests
+cover fresh recipients, URL/history navigation, per-code saves, legacy migration,
+invalid codes, and clipboard fallbacks. WebKit tests cover suggestion placement,
+a simulated keyboard viewport, compact navigation, and shared practice links.
 Service icons are bundled
 locally; the interface uses system fonts.
 

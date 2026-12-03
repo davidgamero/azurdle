@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { makePracticeCode } from '../../src/game';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
@@ -76,5 +77,24 @@ test('short Safari layouts merge navigation into the header without losing menu 
   await expect(header.getByRole('button', { name: 'Open navigation' })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.game-panel').getByRole('navigation')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Safari opens, resumes, and copies a shared practice puzzle', async ({ page }) => {
+  const code = makePracticeCode('azure-key-vault', '1234abcd');
+  await page.goto(`/?practice=${code}`);
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(code);
+  await expect(page.getByRole('img', { name: 'Mystery Azure service icon' })).toHaveAttribute('src', /azure-key-vault\.svg$/);
+  await page.getByRole('button', { name: 'Skip', exact: true }).tap();
+  await page.reload();
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Denied'); } } }));
+  await page.getByRole('button', { name: 'Copy link', exact: true }).tap();
+  await expect(page.getByRole('textbox', { name: 'Practice puzzle link' })).toHaveValue(page.url());
+  await page.getByRole('button', { name: 'Azurdle home' }).tap();
+  expect(new URL(page.url()).searchParams.has('practice')).toBe(false);
+  await page.goBack();
+  await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(code);
+  await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
