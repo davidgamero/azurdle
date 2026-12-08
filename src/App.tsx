@@ -90,10 +90,10 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
   const puzzleLink = mode === 'practice' ? practiceUrl(baseUrl, practiceCode) : '';
   const shareValue = shareText(game, baseUrl, mode === 'practice' ? practiceCode : undefined);
   useEffect(() => {
-    if (!finished || won) return;
+    if (!finished) return;
     resultRef.current?.focus({ preventScroll: true });
     resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }, [finished, won]);
+  }, [finished]);
   useEffect(() => {
     const saved = save(storageKey, game);
     const savedLast = mode === 'practice' ? save('lastPracticeCode', practiceCode) : true;
@@ -133,11 +133,11 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     <section className="hint-rows" aria-label="Mystery service clues">
       {clueNames.map((name, index) => {
         const guess = game.attempts[index];
-        const unlocked = Boolean(guess) || (!finished && index <= stage);
+        const unlocked = finished || index <= stage;
         const feedback = guess ? guessFeedback(answer.id, guess.id) : null;
         return <section key={name} aria-label={`${name} hint`} className={`hint-row ${unlocked ? 'unlocked' : 'locked'} ${!finished && index === stage ? 'current' : ''}`}>
           <div className="hint-label"><span className="hint-number" aria-hidden="true">{index + 1}</span><h2>{name}</h2>{!unlocked && <span className="sr-only">Locked</span>}</div>
-          {unlocked && <div className="hint-content">{index === 0 ? <div className="icon-stage"><ServiceIcon service={answer} mystery={!finished}/></div> : <p className={index === 4 ? 'first-letter-clue' : ''}>{clueText(answer, index)}</p>}</div>}
+          {unlocked && <div className="hint-content">{index === 0 ? <div className="icon-stage"><ServiceIcon service={answer} mystery={!finished}/></div> : <p className={index === 4 ? 'first-letter-clue' : ''}>{clueText(answer, index, finished)}</p>}</div>}
           {guess && feedback && <div className={`hint-guess ${feedback.state}`}>
             <span className="guess-label">Guess {index + 1}:</span>
             {guess.id && <ServiceIcon service={byId.get(guess.id)!}/>}
@@ -150,7 +150,7 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     {!finished && stage >= 2 && <p className="fine-print clue-note">Answer words are hidden to avoid spoilers.</p>}
     <div role="status" className="sr-only">{announcement}</div>
     {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section ref={resultRef} tabIndex={-1} className="result-panel" aria-label="Game result">
-      <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p>{!won && <><p className="answer-label">The answer was</p><div className="answer-icon"><ServiceIcon service={answer}/></div></>}<h2>{answer.name}</h2>{!won && <p className="answer-description">{answer.description}</p>}<a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
+      <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p>{!won && <p className="answer-label">The answer was</p>}<div className="answer-icon"><ServiceIcon service={answer}/></div><h2>{answer.name}</h2><p className="answer-description">{answer.description}</p><a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
       <div className="result-grid" role="group" aria-label="Shareable result grid">{resultTiles(game).map((tile, index) => <span key={index} className={`result-tile ${tile.state}`} role="img" aria-label={`${clueNames[index]}: ${tile.label}`}><span aria-hidden="true">{tile.emoji}</span></span>)}</div>
       <div className="game-actions"><button className="portal-button primary" onClick={copyResult}>Copy result</button><button className="portal-button" onClick={onNewPractice}>{mode === 'daily' ? 'Try practice' : 'Play again'} <span aria-hidden="true">→</span></button></div>
       {mode === 'daily' && <p className="next-puzzle">Next daily at 00:00 UTC</p>}

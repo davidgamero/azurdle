@@ -166,14 +166,15 @@ function hideAnswerWords(service: Service, text: string): string {
   return text.replace(/[\p{L}\p{N}]+/gu, (word) => words.has(word.toLowerCase()) ? '[hidden]' : word);
 }
 
-export function clueText(service: Service, stage: number): string {
+export function clueText(service: Service, stage: number, revealAnswer = false): string {
   switch (stage) {
     case 1: return service.categories.join(' · ');
     case 2: {
       const description = service.description.split(' ');
-      return hideAnswerWords(service, description.slice(0, Math.max(2, Math.ceil(description.length / 2))).join(' ')) + ' …';
+      const preview = description.slice(0, Math.max(2, Math.ceil(description.length / 2))).join(' ');
+      return (revealAnswer ? preview : hideAnswerWords(service, preview)) + ' …';
     }
-    case 3: return hideAnswerWords(service, service.description);
+    case 3: return revealAnswer ? service.description : hideAnswerWords(service, service.description);
     case 4: return shortName(service).match(/[a-z]/i)?.[0].toUpperCase() ?? '';
     default: return 'Identify the service from its official Azure icon.';
   }

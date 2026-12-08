@@ -31,9 +31,11 @@ The welcome is remembered in this browser.
 5. Copy a spoiler-free result message, or keep learning in unlimited
    practice mode. 🟥 incorrect · 🟨 right category · ⬜ skipped · 🟩 correct · ⬛ unused.
 
-After all five attempts are used without a win, the game brings the answer into
-view: **The answer was**, the service name and icon, its unredacted description,
-and the product link. This also happens when reopening a completed loss.
+After a win or all five attempts, every clue unlocks and the text redactions are
+removed. The game brings the answer into view with its name, icon, full
+description, and product link. Losses explicitly say **The answer was**. The
+complete reveal is also restored when reopening a finished puzzle; copied
+results remain spoiler-free.
 
 Copied messages include only used attempts, one tile per line:
 

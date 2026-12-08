@@ -38,7 +38,11 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   await expect(page.getByRole('region', { name: 'Game result' })).toContainText('Solved in 1/5');
   await expect(page.getByRole('region', { name: 'Icon hint' }).locator('.hint-guess')).toContainText(answer.name);
   await expect(page.getByRole('region', { name: 'Icon hint' }).getByLabel('Correct', { exact: true })).toBeVisible();
-  await expect(page.locator('.hint-row.locked')).toHaveCount(4);
+  await expect(page.locator('.hint-row.locked')).toHaveCount(0);
+  for (let index = 1; index < 5; index++) {
+    await expect(page.locator('.hint-row').nth(index).locator('.hint-content')).toHaveText(clueText(answer, index, true));
+  }
+  await expect(page.getByRole('region', { name: 'Game result' }).locator('.answer-description')).toHaveText(answer.description);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Game result' })).toBeVisible();
   await openMenu(page, 'View');
@@ -93,6 +97,9 @@ test('wrong guesses and skips unlock preview, description, then a single first l
   await expect(result).toBeFocused();
   await expect(result.locator('.answer-description')).toHaveText(answer.description);
   await expect(result.locator('.answer-icon img')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Description hint' }).locator('.hint-content')).toHaveText(answer.description);
+  await expect(page.locator('.hint-row.locked')).toHaveCount(0);
+  await expect(page.locator('.clue-note')).toHaveCount(0);
   await expect(page.locator('.hint-guess')).toHaveCount(5);
   await expect(page.getByRole('group', { name: 'Shareable result grid' })).toHaveText('🟥⬜⬜⬜⬜');
   await expect(page.getByRole('combobox', { name: 'Which Azure service is this?' })).toHaveCount(0);

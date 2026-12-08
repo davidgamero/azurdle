@@ -40,6 +40,8 @@ test('a practice link opens the same service for a fresh recipient and shares it
   await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
   await page.getByRole('combobox').fill('Azure Key Vault');
   await page.getByRole('combobox').press('Enter');
+  await expect(page.locator('.hint-row.locked')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Description hint' }).locator('.hint-content')).toHaveText(byId.get('azure-key-vault')!.description);
   await page.getByRole('button', { name: 'Copy result', exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\n${link}`);
   expect(await page.evaluate(() => localStorage.getItem('azurdle:v2:records'))).toBeNull();
@@ -140,6 +142,8 @@ test('five incorrect practice guesses reveal and focus the answer, including aft
   await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();
   await expect(result.locator('.answer-description')).toHaveText(answer.description);
   await expect(result).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Description hint' }).locator('.hint-content')).toHaveText(answer.description);
+  await expect(page.locator('.hint-row.locked')).toHaveCount(0);
   await expect(page.getByRole('combobox')).toHaveCount(0);
   await page.reload();
   await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();

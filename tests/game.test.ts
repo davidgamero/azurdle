@@ -106,6 +106,8 @@ test('text clues hide answer words without exposing case, acronyms, or hyphenate
   const service = { ...byId.get('azure-key-vault')!, description: 'Key Vault keeps secrets safe across your organization.' };
   assert.equal(clueText(service, 2), '[hidden] [hidden] keeps secrets …');
   assert.equal(clueText(service, 3), '[hidden] [hidden] keeps secrets safe across your organization.');
+  assert.equal(clueText(service, 2, true), 'Key Vault keeps secrets …');
+  assert.equal(clueText(service, 3, true), service.description);
   assert.equal(clueText({ ...service, description: 'Azure KEY vault protects keys; keyboard vaults stay readable. Key-vault works.' }, 3), '[hidden] [hidden] [hidden] protects keys; keyboard vaults stay readable. [hidden]-[hidden] works.');
   assert.equal(clueText({ ...service, name: 'Azure Kubernetes Service (AKS)', description: 'AKS runs kubernetes. Services are available on Azure.' }, 3), '[hidden] runs [hidden]. Services are available on [hidden].');
   assert.equal(clueText({ ...service, name: '.NET', description: 'Use .NET on the internet.' }, 3), 'Use .[hidden] on the internet.');
