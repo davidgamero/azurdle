@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clueText, dailyAnswer, services } from '../../src/game';
+import { clueText, dailyAnswer, searchServices, services } from '../../src/game';
 
 const date = '2026-11-20';
 const answer = dailyAnswer(date);
@@ -256,4 +256,23 @@ test('arrow keys change the submitted suggestion and empty searches do not guess
   await search.fill('zzzz-not-a-service');
   await search.press('Enter');
   await expect(page.locator('.hint-guess')).toHaveCount(1);
+});
+
+test('all catalog services are browsable and selectable through autocomplete search', async ({ page }) => {
+  test.setTimeout(120000);
+  const input = page.getByRole('combobox', { name: 'Which Azure service is this?' });
+  await input.focus();
+  await expect(page.getByRole('option')).toHaveCount(services.length);
+  await page.getByRole('option').last().scrollIntoViewIfNeeded();
+  await expect(page.getByRole('option').last()).toBeInViewport();
+  await input.fill('Azure');
+  await expect(page.getByRole('option')).toHaveCount(searchServices('Azure').length);
+  for (const service of services) {
+    await input.fill(service.name);
+    const result = page.getByRole('option', { name: service.name.replace(/^Azure\s+/i, ''), exact: true });
+    await expect(result).toBeVisible();
+    await expect(result).toHaveAttribute('aria-selected', 'true');
+    await expect(input).toHaveAttribute('aria-activedescendant', `option-${service.id}`);
+  }
+  await expect(page.locator('.hint-guess')).toHaveCount(0);
 });

@@ -68,6 +68,32 @@ test('autocomplete supports abbreviations, aliases, flexible word order, and exc
   assert.ok(searchServices('funtcions', ['azure-functions']).every((s) => s.id !== 'azure-functions'));
 });
 
+test('every catalog name, display label, alias, and eligible transposition typo remains searchable', () => {
+  const failures: { service: string; query: string; kind: string }[] = [];
+  for (const service of services) {
+    const queries = [
+      { kind: 'name', query: service.name },
+      { kind: 'display label', query: service.name.replace(/^Azure\s+/i, '') },
+      ...service.aliases.map((query) => ({ kind: 'alias', query })),
+    ];
+    const unbranded = service.name.replace(/^(Azure|Microsoft)\s+/i, '');
+    const word = unbranded.match(/[A-Za-z]{4,}/)?.[0];
+    if (word) {
+      const index = Math.floor(word.length / 2) - 1;
+      const typo = word.slice(0, index) + word[index + 1] + word[index] + word.slice(index + 2);
+      if (typo !== word) queries.push({ kind: 'typo', query: unbranded.replace(word, typo) });
+    }
+    for (const { query, kind } of queries) {
+      const matches = searchServices(query);
+      const found = matches.some(({ id }) => id === service.id);
+      const correctExactRank = kind === 'alias' || kind === 'typo' || matches[0]?.id === service.id;
+      if (!found || !correctExactRank) failures.push({ service: service.name, query, kind });
+    }
+  }
+  assert.deepEqual(failures, []);
+  assert.equal(searchServices('').length, services.length);
+});
+
 test('close guesses share official categories but still use an attempt without winning', () => {
   const answerId = 'azure-container-apps';
   const closeId = 'azure-functions';

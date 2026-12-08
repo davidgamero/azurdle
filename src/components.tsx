@@ -106,7 +106,7 @@ export function GuessInput({ excluded, onGuess, onSkip, lastAttempt }: { exclude
   const [viewport, setViewport] = useState({ listHeight: 280, keyboardInset: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const results = searchServices(query, excluded).slice(0, 50);
+  const results = searchServices(query, excluded);
   const expanded = open;
   useEffect(() => {
     const list = listRef.current;

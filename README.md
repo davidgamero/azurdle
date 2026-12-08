@@ -19,7 +19,8 @@ The welcome is remembered in this browser.
    submit it immediately; arrow keys change the highlighted match.
    Suggestions omit the leading “Azure” and are text-only. They appear below
    the input in a scrollable, in-flow list. Visual-viewport sizing and keyboard
-   scroll space keep suggestions reachable in mobile Safari.
+   scroll space keep suggestions reachable in mobile Safari. All matching
+   services are available in the list, including broad or empty searches.
 3. Each wrong guess or **Skip** consumes one of five attempts and reveals a clue:
    **icon → categories → description preview → full description → first letter**.
    The final clue shows one letter, ignoring a leading “Azure” or “Microsoft”.
@@ -151,6 +152,9 @@ short-screen layouts, and keyboard-accessible portal menus. Shared-practice test
 cover fresh recipients, URL/history navigation, per-code saves, legacy migration,
 invalid codes, and clipboard fallbacks. WebKit tests cover suggestion placement,
 a simulated keyboard viewport, compact navigation, and shared practice links.
+Full-catalog checks cover every service name, shortened label, alias, and an
+eligible transposition typo; browser coverage verifies every service can be
+highlighted and broad searches are not truncated.
 Service icons are bundled
 locally; the interface uses system fonts.
 
