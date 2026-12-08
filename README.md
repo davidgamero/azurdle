@@ -31,6 +31,10 @@ The welcome is remembered in this browser.
 5. Copy a spoiler-free result message, or keep learning in unlimited
    practice mode. 🟥 incorrect · 🟨 right category · ⬜ skipped · 🟩 correct · ⬛ unused.
 
+After all five attempts are used without a win, the game brings the answer into
+view: **The answer was**, the service name and icon, its unredacted description,
+and the product link. This also happens when reopening a completed loss.
+
 Copied messages include only used attempts, one tile per line:
 
 ```text
@@ -141,9 +145,11 @@ rather than an entire product page, with answer words hidden during play.
 **180 products have matched official icons** from the architecture icon pack or
 Microsoft's documentation hub. Products without matched icons are still
 searchable, but cannot be puzzle answers. Search results never show icons;
-icons appear in the first puzzle clue, beside submitted guesses, and alongside
-each service in the service directory. Directory entries without a matched
-official icon use the bundled fallback.
+icons appear in the first puzzle clue and beside submitted guesses. Service
+directory icons stay hidden until today's daily puzzle is completed, whether
+won or lost. Practice completion does not unlock them, and they lock again at
+00:00 UTC. Once unlocked, directory entries without a matched official icon use
+the bundled fallback.
 This catalog reflects Microsoft's published directory, including related
 developer products. It is not a list of every Azure resource-provider type.
 

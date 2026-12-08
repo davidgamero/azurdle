@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { makePracticeCode, practiceFromCode } from '../../src/game';
+import { byId, makePracticeCode, practiceFromCode, services } from '../../src/game';
 
 const code = makePracticeCode('azure-key-vault', 'cafebabe');
 async function openMenu(page: Page, name: string) {
@@ -43,6 +43,10 @@ test('a practice link opens the same service for a fresh recipient and shares it
   await page.getByRole('button', { name: 'Copy result', exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\n${link}`);
   expect(await page.evaluate(() => localStorage.getItem('azurdle:v2:records'))).toBeNull();
+  await openMenu(page, 'View');
+  await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
+  await expect(page.locator('.directory-list img')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('Finish today’s daily puzzle to reveal service icons.');
 });
 
 test('new practice, daily switching, and browser history keep separate progress and URLs', async ({ page }) => {
@@ -119,4 +123,25 @@ test('copyable practice links and results remain available when clipboard access
   await page.getByRole('button', { name: 'Copy result', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Shareable result' })).toHaveValue(`I beat Azurdle practice ${code} in 1 guess!\n🟩\n${page.url()}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('five incorrect practice guesses reveal and focus the answer, including after reload', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto(`/?practice=${code}`);
+  const answer = byId.get('azure-key-vault')!;
+  const guesses = services.filter((service) => service.id !== answer.id).slice(0, 5);
+  for (const service of guesses) {
+    await expect(page.getByRole('region', { name: 'Game result' })).toHaveCount(0);
+    await page.getByRole('combobox').fill(service.name);
+    await page.getByRole('combobox').press('Enter');
+  }
+  const result = page.getByRole('region', { name: 'Game result' });
+  await expect(result).toContainText('The answer was');
+  await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();
+  await expect(result.locator('.answer-description')).toHaveText(answer.description);
+  await expect(result).toBeFocused();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await page.reload();
+  await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();
+  await expect(result.locator('.answer-description')).toHaveText(answer.description);
 });

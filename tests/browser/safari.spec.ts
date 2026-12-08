@@ -96,5 +96,9 @@ test('Safari opens, resumes, and copies a shared practice puzzle', async ({ page
   await page.goBack();
   await expect(page.getByLabel('Practice code', { exact: true })).toHaveText(code);
   await expect(page.getByLabel('4 attempts remaining', { exact: true })).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip', exact: true }).tap();
+  await page.getByRole('button', { name: 'Skip and reveal answer' }).tap();
+  await expect(page.getByRole('region', { name: 'Game result' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Azure Key Vault', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

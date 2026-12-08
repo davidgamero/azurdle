@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import catalog from './data/catalog.json' with { type: 'json' };
 import { byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, playable, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
 import { GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
@@ -25,7 +25,7 @@ function initialRoute(): { mode: Mode; practice: PracticePuzzle; notice: string 
   return { mode: link.puzzle ? 'practice' : 'daily', practice: link.puzzle ?? savedPractice(), notice: link.invalid ? invalidPracticeMessage : '' };
 }
 
-function Directory() {
+function Directory({ showIcons }: { showIcons: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All categories');
   const categories = [...new Set(services.flatMap((service) => service.categories))].sort();
@@ -35,9 +35,10 @@ function Directory() {
       <input aria-label="Search directory" placeholder="Find a service…" value={query} onChange={(event) => setQuery(event.target.value)}/>
       <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{categories.map((name) => <option key={name}>{name}</option>)}</select>
     </div>
+    {!showIcons && <p className="directory-hint">Finish today’s daily puzzle to reveal service icons.</p>}
     <div className="directory-count" role="status">{results.length} services</div>
     <div className="directory-list">{results.map((service) => <a key={service.id} href={service.url} target="_blank" rel="noreferrer" className="directory-service">
-      <ServiceIcon service={service}/>
+      {showIcons && <ServiceIcon service={service}/>}
       <div><strong>{service.name} ↗</strong><p>{service.description}</p></div>
     </a>)}{!results.length && <p>No matching services.</p>}</div>
   </>;
@@ -82,11 +83,17 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
   const [manualShare, setManualShare] = useState(false);
   const [linkStatus, setLinkStatus] = useState('');
   const [manualLink, setManualLink] = useState(false);
+  const resultRef = useRef<HTMLElement>(null);
   const finished = isFinished(game), won = isWon(game);
   const stage = Math.min(game.attempts.length, MAX_ATTEMPTS - 1);
   const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
   const puzzleLink = mode === 'practice' ? practiceUrl(baseUrl, practiceCode) : '';
   const shareValue = shareText(game, baseUrl, mode === 'practice' ? practiceCode : undefined);
+  useEffect(() => {
+    if (!finished || won) return;
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [finished, won]);
   useEffect(() => {
     const saved = save(storageKey, game);
     const savedLast = mode === 'practice' ? save('lastPracticeCode', practiceCode) : true;
@@ -140,10 +147,10 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
         </section>;
       })}
     </section>
-    {stage >= 2 && <p className="fine-print clue-note">Answer words are hidden to avoid spoilers.</p>}
+    {!finished && stage >= 2 && <p className="fine-print clue-note">Answer words are hidden to avoid spoilers.</p>}
     <div role="status" className="sr-only">{announcement}</div>
-    {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section className="result-panel" aria-label="Game result">
-      <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p><h2>{answer.name}</h2><a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
+    {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section ref={resultRef} tabIndex={-1} className="result-panel" aria-label="Game result">
+      <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p>{!won && <><p className="answer-label">The answer was</p><div className="answer-icon"><ServiceIcon service={answer}/></div></>}<h2>{answer.name}</h2>{!won && <p className="answer-description">{answer.description}</p>}<a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
       <div className="result-grid" role="group" aria-label="Shareable result grid">{resultTiles(game).map((tile, index) => <span key={index} className={`result-tile ${tile.state}`} role="img" aria-label={`${clueNames[index]}: ${tile.label}`}><span aria-hidden="true">{tile.emoji}</span></span>)}</div>
       <div className="game-actions"><button className="portal-button primary" onClick={copyResult}>Copy result</button><button className="portal-button" onClick={onNewPractice}>{mode === 'daily' ? 'Try practice' : 'Play again'} <span aria-hidden="true">→</span></button></div>
       {mode === 'daily' && <p className="next-puzzle">Next daily at 00:00 UTC</p>}
@@ -162,6 +169,7 @@ export default function App() {
   const { mode, practice } = route;
   const [dialog, setDialog] = useState<Dialog>(() => load('welcomeSeen') === 'true' ? null : 'welcome');
   const [records, setRecords] = useState(() => readRecords(load('records')));
+  const dailyCompleted = records.some((record) => record.date === date) || isFinished(readGame(load(`daily:${date}`), dailyAnswer(date).id));
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     const sync = (event: StorageEvent) => { if (event.key === STORAGE + 'records') setRecords(readRecords(event.newValue)); };
@@ -200,7 +208,7 @@ export default function App() {
     welcome: { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> },
     help: { title: 'How to play', body: <Help/> },
     stats: { title: 'Statistics', body: <Statistics records={records} date={date}/> },
-    directory: { title: 'Azure services', body: <Directory/> },
+    directory: { title: 'Azure services', body: <Directory showIcons={dailyCompleted}/> },
     about: { title: 'About Azurdle', body: <>
       <div className="about-logo"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><h2>Azurdle</h2></div>
       <p>{services.length} services · {playable.length} official icons</p>

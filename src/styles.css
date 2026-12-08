@@ -138,7 +138,12 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .answer h2 { font-size: 21px; font-weight: 600; color: #263c50; margin: 7px 0 10px; }
 .answer a { font-size: 13px; }
 .answer .result-score { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
-.result-panel { margin-top: 24px; }
+.result-panel { margin-top: 24px; scroll-margin-top: 16px; }
+.result-panel:focus-visible { outline: 2px solid var(--blue); outline-offset: 6px; border-radius: 3px; }
+.answer-label { margin: 12px 0 8px; color: #47627b; font-size: 14px; }
+.answer-icon { display: flex; justify-content: center; margin: 12px 0; }
+.answer-icon .service-icon { width: 64px; height: 64px; object-fit: contain; }
+.answer-description { margin: 0 0 14px; color: #4b5c6e; font-size: 14px; line-height: 1.6; }
 .result-grid { display: grid; grid-template-columns: repeat(5, 34px); justify-content: center; gap: 6px; margin: 18px 0; }
 .result-tile { display: block; height: 34px; border: 1px solid transparent; border-radius: 2px; font-size: 0; }
 .result-tile.correct { background: #6a9c51; }
@@ -185,6 +190,7 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .directory-filters input { flex: 1; }
 .directory-filters select { max-width: 45%; }
 .directory-count { font-size: 12px; color: var(--muted); margin: 12px 0; }
+.directory-hint { margin: 12px 0; color: #53677b; font-size: 13px; line-height: 1.5; }
 .directory-list { max-height: 52dvh; overflow: auto; border: 1px solid var(--border); border-radius: 3px; background: white; }
 .directory-service { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid #e5eaf0; text-decoration: none; }
 .directory-service .service-icon { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }

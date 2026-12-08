@@ -45,6 +45,11 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   await page.getByRole('menuitem', { name: 'Statistics', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('100%');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await openMenu(page, 'View');
+  await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search directory' }).fill('AKS');
+  await expect(page.locator('.directory-list img').first()).toBeVisible();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Copy result' }).click();
   await expect(page.getByText('Copied!')).toBeVisible();
@@ -81,11 +86,24 @@ test('wrong guesses and skips unlock preview, description, then a single first l
   await expect(page.locator('.first-letter-clue')).toHaveText(/^[A-Z]$/);
   await expect(page.getByLabel('1 attempt remaining', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skip and reveal answer' }).click();
-  await expect(page.getByRole('region', { name: 'Game result' })).toContainText('Out of guesses');
+  const result = page.getByRole('region', { name: 'Game result' });
+  await expect(result).toContainText('Out of guesses');
+  await expect(result).toContainText('The answer was');
+  await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();
+  await expect(result).toBeFocused();
+  await expect(result.locator('.answer-description')).toHaveText(answer.description);
+  await expect(result.locator('.answer-icon img')).toBeVisible();
   await expect(page.locator('.hint-guess')).toHaveCount(5);
   await expect(page.getByRole('group', { name: 'Shareable result grid' })).toHaveText('🟥⬜⬜⬜⬜');
   await expect(page.getByRole('combobox', { name: 'Which Azure service is this?' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Learn more' })).toBeVisible();
+  await page.reload();
+  await expect(result.getByRole('heading', { name: answer.name, exact: true })).toBeInViewport();
+  await openMenu(page, 'View');
+  await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search directory' }).fill('AKS');
+  await expect(page.locator('.directory-list img').first()).toBeVisible();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Try practice' }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await expect(page.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
@@ -98,10 +116,8 @@ test('directory, no matches, dialog keyboard dismissal, and portal navigation', 
   await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search directory' }).fill('AKS');
   await expect(page.getByRole('dialog').getByRole('link', { name: /Azure Kubernetes Service/ })).toBeVisible();
-  const serviceIcon = page.getByRole('dialog').getByRole('link', { name: /Azure Kubernetes Service/ }).locator('img');
-  await expect(serviceIcon).toBeVisible();
-  await expect(serviceIcon).toHaveAttribute('src', /icons\/azure-kubernetes-service-aks\.svg$/);
-  await expect.poll(() => serviceIcon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('.directory-list img')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('Finish today’s daily puzzle to reveal service icons.');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'The daily Azure service guessing game' })).toBeVisible();
@@ -120,6 +136,19 @@ test('UTC midnight rolls daily puzzle over while retaining prior progress', asyn
   await expect(page.getByText('Daily #2', { exact: true })).toBeVisible();
   await expect(page.getByLabel('5 attempts remaining', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('azurdle:v2:daily:2026-11-20')!).attempts.length)).toBe(1);
+});
+
+test('directory icons relock at midnight even while the reference is open', async ({ page }) => {
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip and reveal answer' }).click();
+  await openMenu(page, 'View');
+  await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search directory' }).fill('AKS');
+  await expect(page.locator('.directory-list img').first()).toBeVisible();
+  await page.clock.setSystemTime(new Date('2026-11-20T23:59:59Z'));
+  await page.clock.runFor(2000);
+  await expect(page.locator('.directory-list img')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('Finish today’s daily puzzle to reveal service icons.');
 });
 
 test('renders with unavailable browser storage', async ({ page }) => {
