@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "catalog:refresh": "node scripts/scrape-catalog.mjs",
+    "assets:generate": "node scripts/generate-share-assets.mjs",
     "test": "tsx --test tests/game.test.ts",
     "test:e2e": "playwright test"
   },

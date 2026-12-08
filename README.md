@@ -109,6 +109,25 @@ rather than silently choosing a different answer. The all-zero nonce is reserved
 for migrating the original single practice save. That save is retained, and its
 guesses are copied into the code-scoped save when resumed.
 
+## Link previews
+
+The initial HTML includes Open Graph and Twitter card metadata, so previews
+work without running JavaScript. `public/share-preview.png` is a 1200×630
+spoiler-free card using the Azurdle icon. PNG/ICO favicons and a 180×180 Apple
+touch icon provide app icons for browser and iOS surfaces.
+
+Practice links use the same generic artwork. No fixed canonical or `og:url`
+overrides the shared URL, so its practice-code query parameter stays intact.
+Regenerate the checked-in assets from the favicon and SVG template with:
+
+```sh
+npx playwright install chromium
+npm run assets:generate
+```
+
+The absolute preview-image URLs in `index.html` use `https://azurdle.cloud`.
+Social platforms may cache earlier previews until they refresh their crawl.
+
 ## Develop
 
 Requires Node.js 22+.
