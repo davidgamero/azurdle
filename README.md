@@ -29,7 +29,7 @@ The welcome is remembered in this browser.
    when the text clues unlock; the service directory keeps the original descriptions.
 4. Each hint has its own row, with future hints grayed out. Your numbered guess
    and its service icon appear beneath the hint used. Skips are numbered too.
-5. Copy a spoiler-free result message, or keep learning in unlimited
+5. Share or copy a spoiler-free result message, or keep learning in unlimited
    practice mode. 🟥 incorrect · 🟨 right category · ⬜ skipped · 🟩 correct · ⬛ unused.
 
 After a win or all five attempts, every clue unlocks and the text redactions are
@@ -38,15 +38,24 @@ description, and product link. Losses explicitly say **The answer was**. The
 complete reveal is also restored when reopening a finished puzzle; copied
 results remain spoiler-free.
 
-Copied messages include only used attempts, one tile per line:
+Copied messages use the daily puzzle number, score, and one compact row of used
+attempts (`X/5` for a loss):
 
 ```text
-I beat Azurdle in 3 guesses!
-⬜
-🟨
-🟩
+Azurdle #20 3/5
+⬜🟨🟩
 https://azurdle.cloud/
 ```
+
+**Share result** invokes the browser's native share sheet on supported mobile
+devices. It sends the same result text plus the link once, as a separate URL
+field. Unsupported or failed sharing falls back to copying, then to selectable
+text if clipboard access is unavailable. Canceling the share sheet does not
+copy anything. **Copy result** remains available alongside it.
+
+The daily number comes from the displayed round's UTC date. Practice results
+use their puzzle code instead of a daily number. A title-bar GitHub link opens
+the source repository in a new tab; it becomes icon-only on small screens.
 
 **Right category** means the guess shares at least one of Microsoft's published product
 categories with the answer. The catalog contains 21 non-exclusive categories,
@@ -84,8 +93,8 @@ https://azurdle.cloud/?practice=p1-1k69htu-cafebabe
 
 - **Copy link** shares the current puzzle before or after playing it. A fresh
   browser opens that exact practice service with no guesses filled in.
-- **Copy result** labels the round as practice, includes its code, and uses the
-  same coded link. Daily results keep their existing format.
+- **Copy result** and **Share result** label the round as practice, include its
+  code, and use the same coded link.
 - **New practice** creates a fresh code and a different service. Progress is
   saved per code, including when separate codes happen to use the same service.
 - Browser back/forward and refresh preserve the linked puzzle. Choosing Daily
@@ -97,9 +106,8 @@ https://azurdle.cloud/?practice=p1-1k69htu-cafebabe
 Example copied practice result:
 
 ```text
-I beat Azurdle practice p1-1k69htu-cafebabe in 2 guesses!
-⬜
-🟩
+Azurdle practice p1-1k69htu-cafebabe 2/5
+⬜🟩
 https://azurdle.cloud/?practice=p1-1k69htu-cafebabe
 ```
 
@@ -152,6 +160,8 @@ short-screen layouts, and keyboard-accessible portal menus. Shared-practice test
 cover fresh recipients, URL/history navigation, per-code saves, legacy migration,
 invalid codes, and clipboard fallbacks. WebKit tests cover suggestion placement,
 a simulated keyboard viewport, compact navigation, and shared practice links.
+Sharing checks verify the native-share payload and user gesture, daily numbering,
+practice codes, cancellation, and clipboard/manual-copy fallbacks.
 Full-catalog checks cover every service name, shortened label, alias, and an
 eligible transposition typo; browser coverage verifies every service can be
 highlighted and broad searches are not truncated.

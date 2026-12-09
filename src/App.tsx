@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import catalog from './data/catalog.json' with { type: 'json' };
-import { byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, playable, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
+import { buildShareData, byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, playable, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, searchServices, services, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
 import { GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
 
 // Keep the previous six-attempt saves intact and separate from the new rules.
@@ -83,12 +83,14 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
   const [manualShare, setManualShare] = useState(false);
   const [linkStatus, setLinkStatus] = useState('');
   const [manualLink, setManualLink] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const resultRef = useRef<HTMLElement>(null);
   const finished = isFinished(game), won = isWon(game);
   const stage = Math.min(game.attempts.length, MAX_ATTEMPTS - 1);
   const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
   const puzzleLink = mode === 'practice' ? practiceUrl(baseUrl, practiceCode) : '';
-  const shareValue = shareText(game, baseUrl, mode === 'practice' ? practiceCode : undefined);
+  const shareData = buildShareData(game, baseUrl, mode === 'practice' ? { mode, code: practiceCode } : { mode, date });
+  const shareValue = `${shareData.text}\n${shareData.url}`;
   useEffect(() => {
     if (!finished) return;
     resultRef.current?.focus({ preventScroll: true });
@@ -112,9 +114,25 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     const message = feedback.state === 'close' ? `Right category: ${feedback.sharedCategories.join(', ')}.` : id ? 'Not quite.' : 'Attempt skipped.';
     setAnnouncement(id === answer.id ? 'Correct! Service identified.' : game.attempts.length === MAX_ATTEMPTS - 1 ? `${message} The service was ${answer.name}.` : `${message} ${clueNames[stage + 1]} clue unlocked.`);
   }
-  async function copyResult() {
-    try { await navigator.clipboard.writeText(shareValue); setShare('Copied!'); }
+  async function copyResult(message = 'Copied!') {
+    try { await navigator.clipboard.writeText(shareValue); setManualShare(false); setShare(message); }
     catch { setManualShare(true); setShare('Select and copy below.'); }
+  }
+  async function shareResult() {
+    if (sharing) return;
+    setSharing(true); setShare(''); setManualShare(false);
+    try {
+      if (typeof navigator.share !== 'function' || (typeof navigator.canShare === 'function' && !navigator.canShare(shareData))) {
+        await copyResult('Sharing unavailable — copied instead.');
+        return;
+      }
+      // Call directly from the click gesture so iOS retains user activation.
+      await navigator.share(shareData);
+      setShare('Shared!');
+    } catch (error) {
+      if (error && typeof error === 'object' && 'name' in error && error.name === 'AbortError') return;
+      await copyResult('Could not open sharing — copied instead.');
+    } finally { setSharing(false); }
   }
   async function copyPracticeLink() {
     try { await navigator.clipboard.writeText(puzzleLink); setLinkStatus('Link copied!'); }
@@ -152,7 +170,7 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section ref={resultRef} tabIndex={-1} className="result-panel" aria-label="Game result">
       <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p>{!won && <p className="answer-label">The answer was</p>}<div className="answer-icon"><ServiceIcon service={answer}/></div><h2>{answer.name}</h2><p className="answer-description">{answer.description}</p><a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
       <div className="result-grid" role="group" aria-label="Shareable result grid">{resultTiles(game).map((tile, index) => <span key={index} className={`result-tile ${tile.state}`} role="img" aria-label={`${clueNames[index]}: ${tile.label}`}><span aria-hidden="true">{tile.emoji}</span></span>)}</div>
-      <div className="game-actions"><button className="portal-button primary" onClick={copyResult}>Copy result</button><button className="portal-button" onClick={onNewPractice}>{mode === 'daily' ? 'Try practice' : 'Play again'} <span aria-hidden="true">→</span></button></div>
+      <div className="game-actions result-actions"><button className="portal-button primary" onClick={shareResult} disabled={sharing} aria-busy={sharing}><svg className="share-icon" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 12V2m-4 4 4-4 4 4M5 8H3v9h14V8h-2"/></svg>{sharing ? 'Sharing…' : 'Share result'}</button><button className="portal-button" onClick={() => copyResult()}>Copy result</button><button className="portal-button next-game" onClick={onNewPractice}>{mode === 'daily' ? 'Try practice' : 'Play again'} <span aria-hidden="true">→</span></button></div>
       {mode === 'daily' && <p className="next-puzzle">Next daily at 00:00 UTC</p>}
       <div className="share-status" role="status">{share}</div>
       {manualShare && <textarea aria-label="Shareable result" readOnly value={shareValue} onFocus={(event) => event.target.select()}/>}
@@ -232,7 +250,7 @@ export default function App() {
         ] },
       ]}/>;
   return <div className={`portal-app ${compactHeader ? 'compact-header' : ''}`}>
-    <header className="portal-header"><div className="portal-header-inner"><button className="brand" onClick={() => switchMode('daily')} aria-label="Azurdle home"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><span>Azurdle</span></button>{compactHeader ? navigation : <span className="header-caption">Azure service challenge</span>}</div></header>
+    <header className="portal-header"><div className="portal-header-inner"><div className="brand-links"><button className="brand" onClick={() => switchMode('daily')} aria-label="Azurdle home"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><span>Azurdle</span></button><a className="header-github" href="https://github.com/davidgamero/azurdle" target="_blank" rel="noopener noreferrer" aria-label="Azurdle on GitHub (opens in a new tab)" title="View source on GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.83 10.83 0 0 1 5.64 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"/></svg><span>GitHub</span></a></div>{compactHeader ? navigation : <span className="header-caption">Azure service challenge</span>}</div></header>
     <main className="game-panel">
       {!compactHeader && navigation}
       <div className="game-content">{route.notice && <p className="practice-notice" role="status">{route.notice}</p>}<GamePanel key={mode === 'daily' ? `daily-${date}` : `practice-${practice.code}`} mode={mode} date={date} practiceId={practice.answerId} practiceCode={practice.code} onNewPractice={newPractice} onRecord={record}/></div>

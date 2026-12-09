@@ -29,6 +29,11 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0; border: 0; background: none; color: white; font-size: 19px; font-weight: 600; letter-spacing: -.3px; }
 .brand img { width: 27px; height: 27px; }
 .brand:focus-visible { outline-color: white; }
+.brand-links { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand-links .brand { flex-shrink: 0; }
+.header-github { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 8px; border-radius: 3px; color: #d7e7f6; font-size: 13px; white-space: nowrap; text-decoration: none; }
+.header-github:hover { background: #294054; color: white; }
+.header-github:focus-visible { outline-color: white; }
 .header-caption { color: #afc0d0; font-size: 12px; }
 .game-panel { width: min(640px, calc(100% - 32px)); margin: 36px auto 0; background: white; border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 3px 14px #253c5207; }
 .menu-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 3px 14px; border-bottom: 1px solid var(--border); background: #fcfdfe; border-radius: 4px 4px 0 0; position: relative; z-index: 20; }
@@ -126,6 +131,10 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .portal-button.primary:active { background: #005a9e; }
 .game-actions .portal-button { min-height: 50px; font-size: 15px; padding: 10px; }
 .game-actions .portal-button span { margin-left: 9px; font-size: 17px; font-weight: normal; }
+.result-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.result-actions .primary { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.share-icon { flex-shrink: 0; }
+.portal-button:disabled { opacity: .65; cursor: progress; }
 .suggestions { position: relative; width: 100%; list-style: none; margin: 4px 0 0; padding: 4px; background: white; border: 1px solid #b8c5d2; border-radius: 3px; box-shadow: 0 3px 10px #17263512; max-height: var(--suggestion-height, 280px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .suggestions li { display: flex; align-items: center; padding: 11px; min-height: 48px; cursor: pointer; border-radius: 2px; }
 .suggestions li.active { background: #e5f2fd; color: #005a9e; box-shadow: inset 2px 0 #0078d4; }
@@ -204,7 +213,9 @@ svg { vertical-align: middle; flex-shrink: 0; }
 
 @media (max-width: 620px) {
   .portal-header { height: 48px; }
-  .portal-header-inner { padding: 0 16px; }
+  .portal-header-inner { padding: 0 16px; gap: 8px; }
+  .brand-links { gap: 4px; }
+  .header-github span { display: none; }
   .brand { font-size: 17px; gap: 8px; }
   .brand img { width: 24px; height: 24px; }
   .header-caption { display: none; }
@@ -224,6 +235,8 @@ svg { vertical-align: middle; flex-shrink: 0; }
   .game-actions { gap: 10px; }
   .game-actions .portal-button { font-size: 15px; min-height: 50px; }
   .game-actions .portal-button span { margin-left: 5px; }
+  .result-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .result-actions .next-game { grid-column: 1 / -1; }
   .guess-form { margin-top: 18px; }
   .input-shell { padding: 0 11px; gap: 8px; }
   .modal-body { padding: 20px; }
@@ -235,6 +248,7 @@ svg { vertical-align: middle; flex-shrink: 0; }
   .game-content { padding: 20px 13px; }
   .game-heading h1 { font-size: 17px; }
   .game-actions .portal-button { font-size: 14px; }
+  .result-actions .portal-button { padding-left: 6px; padding-right: 6px; }
   .game-actions .portal-button span { margin-left: 2px; }
   .menu-trigger { padding: 8px; }
 }

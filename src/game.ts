@@ -6,6 +6,7 @@ export type Mode = 'daily' | 'practice';
 export type Attempt = { id: string | null };
 export type Game = { answerId: string; attempts: Attempt[] };
 export type PracticePuzzle = { code: string; answerId: string };
+export type ShareContext = { mode: 'daily'; date: string } | { mode: 'practice'; code: string };
 export type DailyRecord = { date: string; won: boolean; attempts: number };
 export const services: Service[] = catalog.services;
 export const byId = new Map(services.map((service) => [service.id, service]));
@@ -238,12 +239,19 @@ export function resultTiles(game: Game) {
   });
 }
 
-export function shareText(game: Game, url: string, practiceCode?: string): string {
-  const practice = practiceCode === undefined ? null : practiceFromCode(practiceCode);
-  if (practiceCode !== undefined && (!practice || practice.answerId !== game.answerId)) throw new Error('Practice code does not match this result.');
+export function buildShareData(game: Game, url: string, context: ShareContext): { title: string; text: string; url: string } {
+  const practice = context.mode === 'practice' ? practiceFromCode(context.code) : null;
+  if (context.mode === 'practice' && (!practice || practice.answerId !== game.answerId)) throw new Error('Practice code does not match this result.');
+  const number = context.mode === 'daily' ? puzzleNumber(context.date) : null;
+  if (context.mode === 'daily' && !Number.isFinite(number)) throw new Error('A valid daily puzzle date is required.');
   const count = game.attempts.length;
-  const label = practice ? `Azurdle practice ${practice.code}` : 'Azurdle';
-  const headline = `I ${isWon(game) ? 'beat' : "couldn't beat"} ${label} in ${count} ${count === 1 ? 'guess' : 'guesses'}!`;
-  const tiles = resultTiles(game).slice(0, count).map((tile) => tile.emoji).join('\n');
-  return `${headline}\n${tiles}\n${practice ? practiceUrl(url, practice.code) : url}`;
+  const label = practice ? `Azurdle practice ${practice.code}` : `Azurdle #${number}`;
+  const headline = `${label} ${isWon(game) ? count : 'X'}/${MAX_ATTEMPTS}`;
+  const tiles = resultTiles(game).slice(0, count).map((tile) => tile.emoji).join('');
+  return { title: label, text: `${headline}\n${tiles}`, url: practice ? practiceUrl(url, practice.code) : url };
+}
+
+export function shareText(game: Game, url: string, context: ShareContext): string {
+  const data = buildShareData(game, url, context);
+  return `${data.text}\n${data.url}`;
 }

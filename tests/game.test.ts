@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, EPOCH, DAY, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, playable, practiceFromCode, practiceFromUrl, practiceUrl, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate } from '../src/game';
+import { buildShareData, byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, EPOCH, DAY, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, playable, practiceFromCode, practiceFromUrl, practiceUrl, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate } from '../src/game';
 import pool from '../src/data/daily-pool.json' with { type: 'json' };
+
+const dailyShare = { mode: 'daily' as const, date: '2026-11-20' };
 
 test('daily schedule is UTC-based, deterministic, and does not repeat within a cycle', () => {
   const ids = Array.from({ length: pool.length }, (_, i) => dailyAnswer(utcDate(new Date(EPOCH + i * DAY))).id);
@@ -105,7 +107,7 @@ test('close guesses share official categories but still use an attempt without w
   assert.equal(isWon(game), false);
   assert.equal(game.attempts.length, 1);
   game = makeAttempt(game, answerId);
-  assert.equal(shareText(game, 'https://example.com'), 'I beat Azurdle in 2 guesses!\n🟨\n🟩\nhttps://example.com');
+  assert.equal(shareText(game, 'https://example.com', dailyShare), 'Azurdle #1 2/5\n🟨🟩\nhttps://example.com');
 });
 
 test('clues end with one first letter after the description and share text is spoiler-free', () => {
@@ -118,14 +120,14 @@ test('clues end with one first letter after the description and share text is sp
   for (const service of services) assert.match(clueText(service, 4), /^[A-Z]$/);
   assert.ok(clueText(answer, 3).length > 0);
   assert.ok(clueText(answer, 2).endsWith(' …'));
-  const text = shareText({ answerId: answer.id, attempts: [{ id: null }, { id: answer.id }] }, 'https://example.com/azurdle/');
-  assert.equal(text, 'I beat Azurdle in 2 guesses!\n⬜\n🟩\nhttps://example.com/azurdle/');
-  assert.equal(shareText({ answerId: answer.id, attempts: [{ id: answer.id }] }, 'https://example.com'), 'I beat Azurdle in 1 guess!\n🟩\nhttps://example.com');
+  const text = shareText({ answerId: answer.id, attempts: [{ id: null }, { id: answer.id }] }, 'https://example.com/azurdle/', dailyShare);
+  assert.equal(text, 'Azurdle #1 2/5\n⬜🟩\nhttps://example.com/azurdle/');
+  assert.equal(shareText({ answerId: answer.id, attempts: [{ id: answer.id }] }, 'https://example.com', dailyShare), 'Azurdle #1 1/5\n🟩\nhttps://example.com');
   assert.ok(!text.includes(answer.name));
   const mixed = { answerId: answer.id, attempts: [{ id: 'batch' }, { id: null }, { id: answer.id }] };
   assert.deepEqual(resultTiles(mixed).map((tile) => tile.state), ['wrong', 'skipped', 'correct', 'unused', 'unused']);
   const loss = { answerId: answer.id, attempts: Array.from({ length: 5 }, () => ({ id: null })) };
-  assert.equal(shareText(loss, 'https://example.com'), "I couldn't beat Azurdle in 5 guesses!\n⬜\n⬜\n⬜\n⬜\n⬜\nhttps://example.com");
+  assert.equal(shareText(loss, 'https://example.com', dailyShare), 'Azurdle #1 X/5\n⬜⬜⬜⬜⬜\nhttps://example.com');
 });
 
 test('text clues hide answer words without exposing case, acronyms, or hyphenated matches', () => {
@@ -193,11 +195,22 @@ test('practice URLs preserve deployment paths and reject malformed or ambiguous 
 test('practice share text identifies the code and links back to the same puzzle', () => {
   const code = makePracticeCode('azure-key-vault', 'cafebabe');
   const game = { answerId: 'azure-key-vault', attempts: [{ id: null }, { id: 'azure-key-vault' }] };
-  const text = shareText(game, 'https://example.com/azurdle/', code);
-  assert.equal(text, `I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\nhttps://example.com/azurdle/?practice=${code}`);
+  const text = shareText(game, 'https://example.com/azurdle/', { mode: 'practice', code });
+  assert.equal(text, `Azurdle practice ${code} 2/5\n⬜🟩\nhttps://example.com/azurdle/?practice=${code}`);
   assert.ok(!text.includes('Key Vault'));
   assert.ok(!text.includes('azure-key-vault'));
   const loss = { answerId: 'azure-key-vault', attempts: Array.from({ length: 5 }, () => ({ id: null })) };
-  assert.ok(shareText(loss, 'https://example.com/', code).startsWith(`I couldn't beat Azurdle practice ${code} in 5 guesses!`));
-  assert.throws(() => shareText(game, 'https://example.com/', makePracticeCode('azure-functions', 'cafebabe')));
+  assert.ok(shareText(loss, 'https://example.com/', { mode: 'practice', code }).startsWith(`Azurdle practice ${code} X/5\n`));
+  assert.throws(() => shareText(game, 'https://example.com/', { mode: 'practice', code: makePracticeCode('azure-functions', 'cafebabe') }));
+});
+
+test('daily share numbers use the round date and native share data contains the URL only once', () => {
+  const game = { answerId: 'azure-key-vault', attempts: [{ id: null }, { id: 'azure-key-vault' }] };
+  const context = { mode: 'daily' as const, date: '2026-12-09' };
+  const data = buildShareData(game, 'https://azurdle.cloud/', context);
+  assert.deepEqual(data, { title: 'Azurdle #20', text: 'Azurdle #20 2/5\n⬜🟩', url: 'https://azurdle.cloud/' });
+  assert.equal(shareText(game, data.url, context), `${data.text}\n${data.url}`);
+  assert.ok(!data.text.includes('https://'));
+  assert.ok(!data.text.includes('Key Vault'));
+  assert.throws(() => buildShareData(game, data.url, { mode: 'daily', date: 'invalid' }));
 });

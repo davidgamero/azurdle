@@ -43,7 +43,7 @@ test('a practice link opens the same service for a fresh recipient and shares it
   await expect(page.locator('.hint-row.locked')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Description hint' }).locator('.hint-content')).toHaveText(byId.get('azure-key-vault')!.description);
   await page.getByRole('button', { name: 'Copy result', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle practice ${code} in 2 guesses!\n⬜\n🟩\n${link}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Azurdle practice ${code} 2/5\n⬜🟩\n${link}`);
   expect(await page.evaluate(() => localStorage.getItem('azurdle:v2:records'))).toBeNull();
   await openMenu(page, 'View');
   await page.getByRole('menuitem', { name: 'Service directory', exact: true }).click();
@@ -123,7 +123,7 @@ test('copyable practice links and results remain available when clipboard access
   await page.getByRole('combobox').fill('Azure Key Vault');
   await page.getByRole('combobox').press('Enter');
   await page.getByRole('button', { name: 'Copy result', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'Shareable result' })).toHaveValue(`I beat Azurdle practice ${code} in 1 guess!\n🟩\n${page.url()}`);
+  await expect(page.getByRole('textbox', { name: 'Shareable result' })).toHaveValue(`Azurdle practice ${code} 1/5\n🟩\n${page.url()}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

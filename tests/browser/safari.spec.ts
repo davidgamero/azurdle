@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makePracticeCode } from '../../src/game';
+import { dailyAnswer, makePracticeCode } from '../../src/game';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-20T12:00:00Z') });
@@ -101,4 +101,16 @@ test('Safari opens, resumes, and copies a shared practice puzzle', async ({ page
   await expect(page.getByRole('region', { name: 'Game result' })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Azure Key Vault', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Safari Share result hands a compact daily result to the native sharing API', async ({ page }) => {
+  await page.getByRole('combobox').fill(dailyAnswer('2026-11-20').name);
+  await page.getByRole('combobox').press('Enter');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => { document.body.dataset.shared = JSON.stringify(data); } });
+  });
+  await page.getByRole('button', { name: 'Share result', exact: true }).tap();
+  await expect(page.getByText('Shared!', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(document.body.dataset.shared!))).toEqual({ title: 'Azurdle #1', text: 'Azurdle #1 1/5\n🟩', url: new URL('./', page.url()).href });
 });

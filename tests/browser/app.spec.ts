@@ -58,7 +58,7 @@ test('icon-only start, keyboard autocomplete, win, persistence, stats, and share
   await page.getByRole('button', { name: 'Copy result' }).click();
   await expect(page.getByText('Copied!')).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text.split('\n')[0]).toBe('I beat Azurdle in 1 guess!');
+  expect(text.split('\n')[0]).toBe('Azurdle #1 1/5');
   expect(text.split('\n')[1]).toBe('🟩');
   expect(text.split('\n')[2]).toBe(new URL('./', page.url()).href);
   await expect(page.getByRole('group', { name: 'Shareable result grid' }).getByRole('img')).toHaveCount(5);
@@ -207,11 +207,18 @@ test('short screens keep primary actions and navigation accessible', async ({ pa
   const input = await page.getByRole('combobox').boundingBox();
   expect(input!.y + input!.height).toBeLessThan(600);
   await expect(page.locator('.portal-header').getByRole('navigation')).toBeVisible();
+  const source = page.locator('.portal-header').getByRole('link', { name: /Azurdle on GitHub/ });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute('href', 'https://github.com/davidgamero/azurdle');
+  await expect(source).toHaveAttribute('target', '_blank');
   await expect(page.locator('.game-panel').getByRole('navigation')).toHaveCount(0);
   await openMenu(page, 'Game');
   await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Azure service practice' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(source).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -239,7 +246,7 @@ test('fuzzy matches highlight, tap submits once, and close guesses share yellow 
   await expect(page.getByRole('group', { name: 'Shareable result grid' })).toHaveText('🟨🟩⬛⬛⬛');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Copy result' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`I beat Azurdle in 2 guesses!\n🟨\n🟩\n${new URL('./', page.url()).href}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Azurdle #1 2/5\n🟨🟩\n${new URL('./', page.url()).href}`);
 });
 
 test('arrow keys change the submitted suggestion and empty searches do not guess', async ({ page }) => {
