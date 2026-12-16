@@ -278,11 +278,8 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect-panel { max-width: 820px; width: min(820px, calc(100% - 20px)); }
 .connect .game-heading { margin-bottom: 10px; }
 .connect .game-heading h1:focus { outline: 0; }
-.connect-themes, .connect-tiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; }
-.connect-themes { margin-bottom: 16px; }
-.connect-themes button, .connect-tiles button { background: white; border: 1px solid #bacada; border-radius: 4px; min-height: 65px; padding: 9px; color: #253648; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-.connect-themes button { font-size: 13px; background: #eef5fb; color: #225780; border-color: transparent; }
-.connect-themes button[aria-pressed=true] { background: #005a9e; color: white; }
+.connect-tiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; }
+.connect-tiles button { background: white; border: 1px solid #bacada; border-radius: 4px; min-height: 65px; padding: 9px; color: #253648; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .connect-tiles button:enabled:hover { border-color: var(--blue); }
 .connect-tiles button[aria-pressed=true] { background: #e2f2ff; color: #004578; border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 .connect-tiles button:disabled, .connect .portal-button:disabled { cursor: default; opacity: .65; }
@@ -298,7 +295,7 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect-result { text-align: center; }
 @media (max-width: 610px) {
   .connect { padding: 16px 10px; }
-  .connect-themes, .connect-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
-  .connect-themes button, .connect-tiles button { min-height: 46px; padding: 6px; font-size: 12px; }
+  .connect-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+  .connect-tiles button { min-height: 46px; padding: 6px; font-size: 12px; }
   .connect-buttons button { padding: 7px; }
 }

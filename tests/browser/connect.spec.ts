@@ -12,12 +12,19 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
     for (const id of ids) await page.getByRole('button', { name: displayName(byId.get(id)!), exact: true }).click();
     await page.getByRole('button', { name: 'Check 4/4' }).click();
   };
-  await pick([...board[0].serviceIds.slice(0, 3), board[1].serviceIds[0]]);
-  await expect(page.getByRole('status')).toContainText('3 of 4 fit');
+  for (const group of board) {
+    await expect(page.getByText(group.label, { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel(group.label, { exact: true })).toHaveCount(0);
+  }
+  await pick([...board[3].serviceIds.slice(0, 3), board[1].serviceIds[0]]);
+  await expect(page.getByRole('status')).toContainText('3 of 4 belong together');
+  await expect(page.locator('.connection')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear' }).click();
-  await pick(board[0].serviceIds);
+  await pick(board[3].serviceIds);
   await page.reload();
-  await expect(page.locator('.connection')).toContainText(board[0].explanation);
+  await expect(page.locator('.connection')).toContainText(board[3].explanation);
+  await expect(page.locator('.connect-tiles button')).toHaveCount(12);
+  await expect(page.getByText(board[0].label, { exact: true })).toHaveCount(0);
   await pick(board[1].serviceIds);
   await pick(board[2].serviceIds);
   await expect(page.locator('.connection')).toHaveCount(4);

@@ -5,9 +5,9 @@ import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from
 
 export function ConnectHelp() {
   return <>
-    <h2>Connect services to their jobs.</h2>
-    <p>Pick a theme, select four services that fit it, then check the connection. Each service belongs to one theme on this board.</p>
-    <p>A miss tells you how many fit. Swap services and try again. Connect three themes to complete the last one automatically. Five misses reveal the solution.</p>
+    <h2>Find the hidden connections.</h2>
+    <p>Select four Azure services that share a common purpose and press Check. Solve the groups in any order. Each correct set reveals its theme and an explanation.</p>
+    <p>After a miss, the count tells you how many of your picks belong to the same group. Swap services and try again. Three solved groups complete the last one automatically. Five misses reveal the solution.</p>
     <p>Daily boards rotate at 00:00 UTC. Practice lets you choose any board without affecting your streak.</p>
   </>;
 }
@@ -33,7 +33,6 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     try { return restoreChecks(board, localStorage.getItem(key)); } catch { return []; }
   });
   const { solved, matches, misses, won, finished, remaining } = score(board, checks);
-  const [theme, setTheme] = useState(() => board.findIndex((_, i) => !solved.has(i)));
   const [picked, setPicked] = useState<string[]>([]);
   const [order, setOrder] = useState(() => shuffle(remaining));
   const [notice, setNotice] = useState('');
@@ -50,7 +49,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
   }, [checks, key, daily, finished, date, won, misses]);
 
   function check() {
-    const attempt = { theme, ids: picked };
+    const attempt = { ids: picked };
     if (!canCheck(board, checks, attempt)) return;
     const updated = [...checks, attempt];
     const state = score(board, updated);
@@ -58,9 +57,9 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     const count = state.matches.at(-1);
     if (count === 4) {
       setPicked([]);
-      setTheme(board.findIndex((_, i) => !state.solved.has(i)));
-      setNotice(`${board[theme].label} connected!`);
-    } else setNotice(state.finished ? '' : `${count} of 4 fit. Swap a service and try again.`);
+      const group = board.find((_, i) => state.solved.has(i) && !solved.has(i))!;
+      setNotice(`${group.label} connected!`);
+    } else setNotice(state.finished ? '' : count === 1 ? 'Each pick belongs to a different group.' : `${count} of 4 belong together. ${count === 3 ? 'Swap one service.' : 'Try another combination.'}`);
     if (count === 4 || state.finished) {
       top.current?.focus({ preventScroll: true });
       top.current?.scrollIntoView({ block: 'nearest' });
@@ -78,7 +77,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     }
     await copy(`${result}\n${link}`);
   }
-  const duplicate = picked.length === 4 && !canCheck(board, checks, { theme, ids: picked });
+  const duplicate = picked.length === 4 && !canCheck(board, checks, { ids: picked });
   return <div className="game-content connect">
     <header className="game-heading"><h1 ref={top} tabIndex={-1}>AzConnect</h1>
       <span className="attempt-counter">{won ? 4 : solved.size}/4 connected · {misses}/{missLimit} misses</span>
@@ -97,16 +96,11 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
         <button className="portal-button next-game" onClick={next}>{daily ? 'Try practice' : 'Next board'} →</button>
       </div>
       {daily ? <p className="next-puzzle">Next daily at 00:00 UTC</p> : <button className="portal-button" onClick={() => {
-        setChecks([]); setPicked([]); setTheme(0); setNotice(''); setManual(''); setOrder(shuffle(board.flatMap(g => g.serviceIds)));
+        setChecks([]); setPicked([]); setNotice(''); setManual(''); setOrder(shuffle(board.flatMap(g => g.serviceIds)));
       }}>Replay board</button>}
     </section> : <>
-      <p>Pick a theme, then connect four matching services.</p>
-      <div className="connect-themes" role="group" aria-label="Themes">
-        {board.map((group, i) => !solved.has(i) && <button key={i} aria-pressed={theme === i} onClick={() => {
-          if (theme !== i) { setTheme(i); setPicked([]); setNotice(''); }
-        }}>{group.label}</button>)}
-      </div>
-      <div className="connect-tiles" role="group" aria-label={board[theme].label}>
+      <p>Find four services that share a common purpose.</p>
+      <div className="connect-tiles" role="group" aria-label="Unconnected Azure services">
         {order.filter(id => remaining.includes(id)).map(id => {
           const selected = picked.includes(id);
           return <button key={id} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {

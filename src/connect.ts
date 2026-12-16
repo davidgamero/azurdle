@@ -4,7 +4,8 @@ import { DAY } from './game';
 
 export const boards = [...first, ...second];
 export type Board = typeof boards[number];
-export type Check = { theme: number; ids: string[] };
+// Only checks saved before hidden groups included a selected theme.
+export type Check = { ids: string[]; theme?: number };
 export const missLimit = 5;
 export const connectNumber = (date: string) => Math.floor((Date.parse(date) - Date.UTC(2026, 11, 16)) / DAY) + 1;
 export function dailyBoard(date: string) {
@@ -21,8 +22,9 @@ export function score(board: Board, checks: Check[]) {
   const solved = new Set<number>();
   let misses = 0;
   const matches = checks.map(({ theme, ids }) => {
-    const count = ids.filter(id => board[theme].serviceIds.includes(id)).length;
-    if (count === 4) solved.add(theme);
+    const overlaps = board.map(group => ids.filter(id => group.serviceIds.includes(id)).length);
+    const count = theme === undefined ? Math.max(...overlaps) : overlaps[theme];
+    if (count === 4) solved.add(overlaps.indexOf(4));
     else misses++;
     return count;
   });
@@ -34,9 +36,11 @@ export function score(board: Board, checks: Check[]) {
 
 export function canCheck(board: Board, checks: Check[], { theme, ids }: Check) {
   const state = score(board, checks);
-  return !state.finished && Number.isInteger(theme) && !!board[theme] && !state.solved.has(theme)
-    && Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4 && ids.every(id => state.remaining.includes(id))
-    && !checks.some(check => check.theme === theme && check.ids.every(id => ids.includes(id)));
+  if (state.finished || !Array.isArray(ids) || ids.length !== 4 || new Set(ids).size !== 4
+    || !ids.every(id => state.remaining.includes(id))) return false;
+  if (theme !== undefined && (!Number.isInteger(theme) || !board[theme] || state.solved.has(theme))) return false;
+  // A legacy miss may be a valid group now that any theme is accepted.
+  return !checks.some(check => check.theme === theme && check.ids.every(id => ids.includes(id)));
 }
 
 export function restoreChecks(board: Board, raw: string | null): Check[] {

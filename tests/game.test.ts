@@ -23,9 +23,9 @@ test('each daily AzConnect board has four distinct, solvable themes', () => {
       assert.ok(!groups.has(key), group.label);
       groups.add(key);
     }
-    const checks = board.slice(0, 3).map((g, theme) => ({ theme, ids: g.serviceIds }));
+    const checks = board.slice(0, 3).reverse().map(g => ({ ids: g.serviceIds }));
     assert.ok(score(board, restoreChecks(board, JSON.stringify(checks))).won);
-    assert.ok(!canCheck(board, checks, {theme: 3, ids: board[3].serviceIds}));
+    assert.ok(!canCheck(board, checks, { ids: board[3].serviceIds }));
   }
   assert.equal(days.size, boards.length);
 });
@@ -35,14 +35,24 @@ test('AzConnect counts matches, rejects repeated checks and stops at five misses
   const checks: Check[] = [];
   for (const id of board.slice(1).flatMap(g => g.serviceIds).slice(0, 5)) {
     const ids = [...board[0].serviceIds.slice(0, 3), id];
-    assert.ok(canCheck(board, checks, { theme: 0, ids }));
-    checks.push({ theme: 0, ids });
-    assert.ok(!canCheck(board, checks, { theme: 0, ids: [...ids].reverse() }));
+    assert.ok(canCheck(board, checks, { ids }));
+    checks.push({ ids });
+    assert.ok(!canCheck(board, checks, { ids: [...ids].reverse() }));
   }
   const outcome = score(board, checks);
   assert.deepEqual(outcome.matches, [3,3,3,3,3]);
   assert.ok(outcome.finished && !outcome.won);
   assert.deepEqual(restoreChecks(board, JSON.stringify([...checks, checks[0]])), []);
+});
+
+test('AzConnect can solve a previously mistargeted group after upgrading a saved round', () => {
+  const board = boards[0];
+  const ids = board[2].serviceIds;
+  const old = [{ theme: 0, ids }, { theme: 1, ids: board[1].serviceIds }];
+  const checks = restoreChecks(board, JSON.stringify(old));
+  assert.deepEqual(score(board, checks).matches, [0, 4]);
+  assert.ok(canCheck(board, checks, { ids }));
+  assert.deepEqual(score(board, [...checks, { ids }]).solved, new Set([1, 2]));
 });
 
 test('icon grids have 16 distinct assets, include the answer, and resolve under subpaths', () => {
