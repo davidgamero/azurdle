@@ -122,8 +122,7 @@ function WeaveRound({ daily, initial, onSave, markPlayed, newPractice }: RoundPr
     <p role="status" ref={status} tabIndex={-1} className={over ? 'connect-result' : 'sr-only'}>{round.message}</p>
     <div aria-hidden="true" className="connect-toast">{toast}</div>
     {revealed.map(i => <section key={i} className="connection" data-color={i} tabIndex={-1} aria-label={groups[i].title}>
-      <h2>{groups[i].title}</h2>
-      {!solved.includes(i) && <p className="revealed-group">Revealed after four misses</p>}
+      <h2>{!solved.includes(i) && 'Revealed: '}{groups[i].title}</h2>
       <div className="connection-services">{groups[i].ids.map(id =>
         <div key={id} data-service={id}><WeaveService id={id}/></div>)}</div>
     </section>)}

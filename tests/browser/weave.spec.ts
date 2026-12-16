@@ -84,6 +84,7 @@ test('weave works from the nested entry with keyboard controls', async ({ page }
   await expect(page.locator('.menu-status')).toHaveText('Daily #1');
   const tiles = page.getByRole('group');
   await expect(tiles.getByRole('button')).toHaveCount(16);
+  const side = await tiles.getByRole('button').first().evaluate(tile => tile.getBoundingClientRect().height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const group of boards[dailyIndex(now)]) {
     for (const id of group.ids) {
@@ -95,6 +96,8 @@ test('weave works from the nested entry with keyboard controls', async ({ page }
   }
   await expect(page.getByRole('status')).toContainText('You win');
   await expect(page.locator('.connection')).toHaveCount(4);
+  const heights = await page.locator('.connection').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+  for (const height of heights) expect(Math.abs(height - side)).toBeLessThan(0.5);
   await expect(page.locator('.connection-services > [data-service]')).toHaveCount(16);
   await page.reload();
   await expect(page.getByRole('status')).toContainText('You win');

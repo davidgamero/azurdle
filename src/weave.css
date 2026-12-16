@@ -3,6 +3,28 @@
 .weave-list[data-fade="out"] { animation: weave-out 170ms ease-in both; }
 .weave-list[data-fade="in"] { animation: weave-in 240ms ease-out both; }
 .weave .connect-result { font-size: 18px; font-weight: 600; }
+.weave { container-type: inline-size; --grid-gap: 7px; --board-width: 580px; }
+.weave .weave-list { gap: var(--grid-gap); max-width: var(--board-width); }
+.weave .connection {
+  max-width: var(--board-width);
+  height: calc((min(100cqw, var(--board-width)) - 3 * var(--grid-gap)) / 4);
+  margin: 0 auto var(--grid-gap);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 10px;
+}
+.weave .connection > * { flex: none; }
+@media (max-width: 610px) {
+  .weave { --grid-gap: 4px; }
+}
+@container (max-width: 540px) {
+  .weave .connection { padding-inline: 6px; font-size: clamp(10px, 3.2cqw, 13px); line-height: 1.1; }
+  .weave .connection h2 { margin-bottom: 3px; font-size: clamp(12px, 3.8cqw, 16px); }
+  .weave .connection-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+  .weave .connection-services > [data-service] { gap: 4px; }
+  .weave .connection-services :is(.service-icon, .connect-monogram) { width: clamp(16px, 5cqw, 22px); height: clamp(16px, 5cqw, 22px); padding: 1px; font-size: 7px; }
+}
 .weave .connection[data-color="0"] { --fill: #a8d8ff; }
 .weave .connection[data-color="1"] { --fill: #90dfd0; }
 .weave .connection[data-color="2"] { --fill: #ffd18b; }
