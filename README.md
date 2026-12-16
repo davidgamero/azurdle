@@ -18,7 +18,8 @@ to share it with someone who has their own progress.
 - [Azurdle](https://azurdle.cloud/): guess a service from five clues.
 - [AzConnect](https://azurdle.cloud/?game=azconnect): pick four services that
   belong together to uncover their hidden theme. Groups can be solved in any
-  order. A miss tells you how many belong together. Five misses end
+  order. Correct selections move into colored rows. A “One away” toast means
+  three selected services belong together. Five misses end
   the round; three completed themes automatically finish the fourth. The ten
   authored boards rotate every ten days. Practice lets you choose and replay
   any board, e.g. `?game=azconnect&board=3`.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DailyRecord } from './game';
 import { byId, displayName } from './catalog';
 import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from './connect';
@@ -7,7 +7,7 @@ export function ConnectHelp() {
   return <>
     <h2>Find the hidden connections.</h2>
     <p>Select four Azure services that share a common purpose and press Check. Solve the groups in any order. Each correct set reveals its theme and an explanation.</p>
-    <p>After a miss, the count tells you how many of your picks belong to the same group. Swap services and try again. Three solved groups complete the last one automatically. Five misses reveal the solution.</p>
+    <p>“One away” means three picks belong together. Swap one service and try again. Three solved groups complete the last one automatically. Five misses reveal the solution.</p>
     <p>Daily boards rotate at 00:00 UTC. Practice lets you choose any board without affecting your streak.</p>
   </>;
 }
@@ -38,7 +38,41 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
-  const top = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<string, DOMRect>());
+  const [toast, setToast] = useState('');
+  const revealed = [...solved, ...board.map((_, i) => i).filter(i => finished && !solved.has(i))];
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(''), 2000);
+    return () => window.clearTimeout(timer);
+  }, [toast, checks]);
+
+  // Move the service names from their old tile bounds into their new row.
+  useLayoutEffect(() => {
+    const root = panel.current;
+    if (!root || !positions.current.size) return;
+    const rows = [...root.querySelectorAll<HTMLElement>('.connection')];
+    const target = rows[solved.size - 1];
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const item of root.querySelectorAll<HTMLElement>('[data-service]')) {
+        const from = positions.current.get(item.dataset.service!);
+        if (!from) continue;
+        const to = item.getBoundingClientRect();
+        const x = from.left - to.left, y = from.top - to.top;
+        item.animate([
+          { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+          { transform: 'none' },
+        ], { duration: 440, easing: 'cubic-bezier(.2,.75,.25,1)' });
+      }
+      for (const row of rows.slice(solved.size - 1)) {
+        row.querySelector('h2')?.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 300, duration: 200, fill: 'backwards' });
+      }
+    }
+    positions.current.clear();
+  }, [checks]);
   const link = new URL(daily ? '?game=azconnect' : `?game=azconnect&board=${index + 1}`, location.href).href;
   const title = daily ? `AzConnect #${connectNumber(date)}` : `AzConnect practice #${index + 1}`;
   const result = `${title} · ${won ? 4 : solved.size}/4\n${matches.map(n => n === 4 ? '🔗' : `${n}/4`).join(' ')}`;
@@ -56,13 +90,13 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     setChecks(updated);
     const count = state.matches.at(-1);
     if (count === 4) {
-      setPicked([]);
-      const group = board.find((_, i) => state.solved.has(i) && !solved.has(i))!;
-      setNotice(`${group.label} connected!`);
-    } else setNotice(state.finished ? '' : count === 1 ? 'Each pick belongs to a different group.' : `${count} of 4 belong together. ${count === 3 ? 'Swap one service.' : 'Try another combination.'}`);
-    if (count === 4 || state.finished) {
-      top.current?.focus({ preventScroll: true });
-      top.current?.scrollIntoView({ block: 'nearest' });
+      panel.current?.querySelectorAll<HTMLElement>('.connect-tiles button').forEach(tile => {
+        positions.current.set(tile.dataset.service!, tile.getBoundingClientRect());
+      });
+      setPicked([]); setNotice(''); setToast('');
+    } else {
+      setToast(count === 3 ? 'One away' : 'Try another combination');
+      if (state.finished) panel.current?.scrollIntoView({ block: 'start' });
     }
   }
   async function copy(value: string) {
@@ -78,8 +112,9 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     await copy(`${result}\n${link}`);
   }
   const duplicate = picked.length === 4 && !canCheck(board, checks, { ids: picked });
-  return <div className="game-content connect">
-    <header className="game-heading"><h1 ref={top} tabIndex={-1}>AzConnect</h1>
+  return <div className="game-content connect" ref={panel}>
+    <div role="status" className="connect-toast">{toast}</div>
+    <header className="game-heading"><h1>AzConnect</h1>
       <span className="attempt-counter">{won ? 4 : solved.size}/4 connected · {misses}/{missLimit} misses</span>
     </header>
     {!daily && <div className="practice-share-row">
@@ -88,6 +123,15 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
       </select>
       <button className="portal-button" onClick={() => copy(link)}>Copy link</button>
     </div>}
+    {!finished && <p>Find four services that share a common purpose.</p>}
+    {revealed.map(i => {
+      const group = board[i];
+      return <section className="connection" data-color={i} key={i} tabIndex={-1} aria-label={group.label}>
+        <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
+        <div className="connection-services">{group.serviceIds.map(id => <span key={id} data-service={id}>{displayName(byId.get(id)!)}</span>)}</div>
+        <details><summary>Why they connect</summary><p>{group.explanation}</p></details>
+      </section>;
+    })}
     {finished ? <section className="connect-result" aria-label="Game result">
       <h2>{won ? 'All themes connected!' : 'Five misses — here are the connections'}</h2>
       <div className="game-actions result-actions">
@@ -96,15 +140,14 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
         <button className="portal-button next-game" onClick={next}>{daily ? 'Try practice' : 'Next board'} →</button>
       </div>
       {daily ? <p className="next-puzzle">Next daily at 00:00 UTC</p> : <button className="portal-button" onClick={() => {
-        setChecks([]); setPicked([]); setNotice(''); setManual(''); setOrder(shuffle(board.flatMap(g => g.serviceIds)));
+        setChecks([]); setPicked([]); setNotice(''); setToast(''); setManual(''); setOrder(shuffle(board.flatMap(g => g.serviceIds)));
       }}>Replay board</button>}
     </section> : <>
-      <p>Find four services that share a common purpose.</p>
       <div className="connect-tiles" role="group" aria-label="Unconnected Azure services">
         {order.filter(id => remaining.includes(id)).map(id => {
           const selected = picked.includes(id);
-          return <button key={id} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {
-            setPicked(selected ? picked.filter(value => value !== id) : [...picked, id]); setNotice('');
+          return <button key={id} data-service={id} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {
+            setPicked(selected ? picked.filter(value => value !== id) : [...picked, id]); setNotice(''); setToast('');
           }}>{displayName(byId.get(id)!)}</button>;
         })}
       </div>
@@ -114,15 +157,10 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
       {manual && <textarea aria-label="Copy manually" className="practice-link" readOnly value={manual} onFocus={event => event.target.select()}/>}
       {!finished && <div className="connect-buttons">
         <button className="portal-button" onClick={() => setOrder(shuffle(order))}>Shuffle</button>
-        <button className="portal-button" onClick={() => { setPicked([]); setNotice(''); }}>Clear</button>
+        <button className="portal-button" onClick={() => { setPicked([]); setNotice(''); setToast(''); }}>Clear</button>
         <button className="portal-button primary" disabled={picked.length !== 4 || duplicate} onClick={check}>Check {picked.length}/4</button>
       </div>}
     </div>
-    {board.map((group, i) => (finished || solved.has(i)) && <section className={`connection ${won || solved.has(i) ? 'solved' : ''}`} key={i}>
-      <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
-      <strong>{group.serviceIds.map(id => byId.get(id)!.name).join(' · ')}</strong>
-      <p>{group.explanation}</p>
-    </section>)}
     {storageFailed && <p role="status">Storage unavailable. Progress won’t be saved.</p>}
   </div>;
 }

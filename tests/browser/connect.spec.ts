@@ -17,17 +17,24 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
     await expect(page.getByLabel(group.label, { exact: true })).toHaveCount(0);
   }
   await pick([...board[3].serviceIds.slice(0, 3), board[1].serviceIds[0]]);
-  await expect(page.getByRole('status')).toContainText('3 of 4 belong together');
+  await expect(page.getByRole('status').filter({ hasText: 'One away' })).toBeVisible();
+  await expect(page.getByText('One away')).toBeHidden();
   await expect(page.locator('.connection')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear' }).click();
   await pick(board[3].serviceIds);
+  await expect(page.locator('.connection h2')).toContainText(board[3].label);
+  await expect(page.locator('.connection-services span')).toHaveCount(4);
+  expect(await page.locator('.connection-services span').first().evaluate(node => node.getAnimations().length)).toBeGreaterThan(0);
   await page.reload();
+  await page.getByText('Why they connect').click();
   await expect(page.locator('.connection')).toContainText(board[3].explanation);
   await expect(page.locator('.connect-tiles button')).toHaveCount(12);
   await expect(page.getByText(board[0].label, { exact: true })).toHaveCount(0);
   await pick(board[1].serviceIds);
   await pick(board[2].serviceIds);
   await expect(page.locator('.connection')).toHaveCount(4);
+  const colors = await page.locator('.connection').evaluateAll(rows => rows.map(row => getComputedStyle(row).backgroundColor));
+  expect(new Set(colors).size).toBe(4);
   await expect(page.getByText('All themes connected!')).toBeVisible();
   const toggle = page.getByRole('button', { name: 'Open navigation' });
   if (await toggle.isVisible()) await toggle.click();
