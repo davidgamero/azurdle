@@ -1,8 +1,9 @@
 import { savePrefix, connectPlayedKey } from './connectStorage';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { DailyRecord } from './game';
+import { useEffect, useState } from 'react';
+import { shuffle, type DailyRecord } from './game';
 import { byId, displayName, type Service } from './catalog';
-import { Chances, ServiceIcon } from './components';
+import { GroupIcon, useGroupAnimation } from './grouping';
+import { Chances } from './components';
 import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from './connect';
 
 export function ConnectHelp() {
@@ -57,28 +58,18 @@ function TileContent({ service }: { service: Service }) {
   const name = displayName(service);
   const label = compactLabels[service.id] ?? name.replace(/^Microsoft (Azure )?/, '')
     .replace(/ in Foundry (Models|Tools)$/, '').replace(/ \(formerly Azure AD\)$/, '');
-  const initials = label.split(/\s+/).filter(word => word !== 'for').map(word => word[0]).join('').toUpperCase();
   return <>
-    {service.playable ? <ServiceIcon service={service}/> : <span className="connect-monogram" aria-hidden="true">{initials}</span>}
+    <GroupIcon service={service} label={label}/>
     <span className="connect-name">{name}</span><span className="connect-short">{label.split(' ').map(word => breaks[word] ?? word).join(' ')}</span>
   </>;
 }
 
-function shuffle(ids: string[]) {
-  const result = [...ids];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
 type Props = {
   date: string; index: number; daily: boolean; openBoard: (index: number) => void;
-  next: () => void; onRecord: (record: DailyRecord) => void; onPlayed: () => void;
+  next: () => void; onRecord: (record: DailyRecord) => void;
 };
 
-export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onPlayed }: Props) {
+export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: Props) {
   const board = boards[index];
   const key = `${savePrefix}${daily ? date : `practice:${index}`}`;
   const [checks, setChecks] = useState(() => {
@@ -90,8 +81,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onP
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const positions = useRef(new Map<string, DOMRect>());
+  const { panel, capture } = useGroupAnimation(solved.size);
   const [toast, setToast] = useState('');
   const revealed = [...solved, ...board.map((_, i) => i).filter(i => finished && !solved.has(i))];
   useEffect(() => {
@@ -100,33 +90,6 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onP
     return () => window.clearTimeout(timer);
   }, [toast, checks]);
 
-  // Center each service over its original tile before moving it into the bar.
-  useLayoutEffect(() => {
-    const root = panel.current;
-    if (!root || !positions.current.size) return;
-    const rows = [...root.querySelectorAll<HTMLElement>('.connection')];
-    const target = rows[solved.size - 1];
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (const item of root.querySelectorAll<HTMLElement>('[data-service]')) {
-        const from = positions.current.get(item.dataset.service!);
-        if (!from) continue;
-        const to = item.getBoundingClientRect();
-        const x = from.left - to.left + (from.width - to.width) / 2;
-        const y = from.top - to.top + (from.height - to.height) / 2;
-        const scale = Math.min(1, from.width / to.width, from.height / to.height);
-        item.animate([
-          { transform: `translate(${x}px, ${y}px) scale(${scale})` },
-          { transform: 'none' },
-        ], { duration: 440, easing: 'cubic-bezier(.2,.75,.25,1)' });
-      }
-      for (const row of rows.slice(solved.size - 1)) {
-        row.querySelector('h2')?.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 300, duration: 200, fill: 'backwards' });
-      }
-    }
-    positions.current.clear();
-  }, [checks]);
   const link = new URL(daily ? '?game=azconnect' : `?game=azconnect&board=${index + 1}`, location.href).href;
   const title = daily ? `AzConnect #${connectNumber(date)}` : `AzConnect practice #${index + 1}`;
   const result = `${title} · ${won ? 4 : solved.size}/4\n${matches.map(n => n === 4 ? '🔗' : `${n}/4`).join(' ')}`;
@@ -140,7 +103,6 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onP
     const attempt = { ids: picked };
     if (!canCheck(board, checks, attempt)) return;
     if (!checks.length) {
-      onPlayed();
       try { localStorage.setItem(connectPlayedKey, 'true'); } catch { setStorageFailed(true); }
     }
     const updated = [...checks, attempt];
@@ -148,9 +110,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onP
     setChecks(updated);
     const count = state.matches.at(-1);
     if (count === 4) {
-      panel.current?.querySelectorAll<HTMLElement>('.connect-tiles button').forEach(tile => {
-        positions.current.set(tile.dataset.service!, tile.getBoundingClientRect());
-      });
+      capture();
       setPicked([]); setNotice(''); setToast('');
     } else {
       setToast(count === 3 ? 'One away' : 'Try another combination');

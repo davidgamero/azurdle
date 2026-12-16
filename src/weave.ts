@@ -1,5 +1,5 @@
 import boards from './data/weave.json' with { type: 'json' };
-import { DAY } from './game';
+import { DAY, shuffle } from './game';
 
 export { boards };
 export const dailyIndex = (now = Date.now()) => Math.floor(now / DAY) % boards.length;
@@ -8,11 +8,7 @@ export const anotherIndex = (current: number) =>
 
 export function start(index: number) {
   const groups = boards[index];
-  const tiles = groups.flatMap(group => group.ids);
-  for (let i = tiles.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
-  }
+  const tiles = shuffle(groups.flatMap(group => group.ids));
   return {
     index, tiles, solved: [] as number[], selected: [] as string[],
     misses: [] as string[], message: 'Choose four services that share a thread.',
@@ -48,7 +44,7 @@ export function check(round: Round): Round {
   if (misses.includes(key)) return { ...round, message: 'Already tried. No extra mistake.' };
   return {
     ...round, misses: [...misses, key],
-    message: misses.length === 3 ? 'Out of tries. Remaining threads revealed below.'
+    message: misses.length === 3 ? 'Out of tries. All threads revealed.'
       : counts.includes(3) ? 'Three belong together. Swap one.' : 'Mixed threads. Try another set.',
   };
 }

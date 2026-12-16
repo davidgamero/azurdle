@@ -11,6 +11,14 @@ export type DailyRecord = { date: string; won: boolean; attempts: number };
 export const MAX_ATTEMPTS = 5;
 export const EPOCH = Date.UTC(2026, 10, 20);
 export const DAY = 86_400_000;
+export function shuffle(ids: string[]) {
+  const result = [...ids];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 export const clueNames = ['Icon', 'Category', 'Preview', 'Description', 'First letter'];
 export const utcDate = (date = new Date()) => date.toISOString().slice(0, 10);
 export const puzzleNumber = (date: string) => Math.floor((Date.parse(date) - EPOCH) / DAY) + 1;

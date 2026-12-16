@@ -2,6 +2,46 @@ import { expect, test } from '@playwright/test';
 import { byId, shortName } from '../../src/catalog';
 import { boards } from '../../src/weave';
 
+test('all six Cloud Weave boards show four columns, loaded icons and complete wordplay labels', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 700 });
+  for (let i = 0; i < boards.length; i++) {
+    await page.clock.setFixedTime(new Date((boards.length * 3500 + i) * 86400000));
+    await page.goto('/weave/');
+    const tiles = page.locator('.weave-list button');
+    await expect(tiles).toHaveCount(16);
+    const labels = boards[i].flatMap(g => g.ids.map(id => shortName(byId.get(id)!)));
+    const layout = await tiles.evaluateAll(async nodes => Promise.all(nodes.map(async node => {
+      const img = node.querySelector('img');
+      if (img) await img.decode();
+      const tile = node.getBoundingClientRect();
+      return { x: tile.x, y: tile.y, label: node.lastElementChild!.textContent,
+        fits: node.firstElementChild!.getBoundingClientRect().top >= tile.top && node.lastElementChild!.getBoundingClientRect().bottom <= tile.bottom };
+    })));
+    expect(layout.map(t => t.label).sort()).toEqual(labels.sort());
+    expect(new Set(layout.map(t => t.x)).size).toBe(4);
+    expect(new Set(layout.map(t => t.y)).size).toBe(4);
+    expect(layout.filter(t => !t.fits)).toEqual([]);
+  }
+});
+
+test('Cloud Weave is second and New clears only after the first checked thread', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: "Let's do it" }).click();
+  const links = page.getByRole('navigation', { name: 'Games' }).getByRole('link');
+  await expect(links).toHaveText(['Azurdle', /Cloud Weave.*New/, 'AzIcon']);
+  await links.nth(1).click();
+  await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Random board' }).click();
+  for (let i = 0; i < 4; i++) await page.locator('.weave-list button').nth(i).click();
+  await expect(links.nth(1).locator('.new-game-badge')).toBeVisible();
+  await page.getByRole('button', { name: /Check thread/ }).click();
+  await expect(links).toHaveText(['Azurdle', 'Cloud Weave', 'AzIcon']);
+  await links.last().click();
+  await expect(links).toHaveText(['Azurdle', 'Cloud Weave', 'AzIcon']);
+  await page.reload();
+  await expect(links.nth(1)).toHaveText('Cloud Weave');
+});
+
 test('weave works from the nested entry with keyboard controls', async ({ page }) => {
   await page.goto('/weave/');
   const header = page.getByRole('banner');
@@ -18,6 +58,8 @@ test('weave works from the nested entry with keyboard controls', async ({ page }
     await page.getByRole('button', { name: /Check thread/ }).press('Enter');
   }
   await expect(page.getByRole('status')).toContainText('You win');
+  await expect(page.locator('.connection')).toHaveCount(4);
+  await expect(page.locator('.connection-services > [data-service]')).toHaveCount(16);
   await page.getByRole('button', { name: 'Random board' }).click();
   await expect(header).not.toContainText(`Board ${board}`);
   await expect(tiles.getByRole('button')).toHaveCount(16);
@@ -44,6 +86,6 @@ test('Weave keeps practice separate while the daily board rolls over at midnight
   await expect(header).toContainText('Daily (UTC)');
   await expect(header).not.toHaveText(before);
   await expect(first).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('link', { name: 'AzConnect' }).click();
-  await expect(page.locator('.connect-tiles button')).toHaveCount(16);
+  await page.getByRole('link', { name: 'AzIcon' }).click();
+  await expect(page.locator('.icon-choice')).toHaveCount(16);
 });

@@ -24,22 +24,45 @@ export function PortalIcon({ kind, size = 24 }: { kind: 'computer' | 'folder' | 
   </svg>;
 }
 
-type GameTab = 'azurdle' | 'azconnect' | 'azicon' | 'weave';
+type GameTab = 'azurdle' | 'azicon' | 'weave';
 
-export function GameTabs({ active, playedConnect }: { active: GameTab; playedConnect: boolean }) {
+const weavePlayedKey = 'azurdle:weave:played';
+function hasPlayedWeave() {
+  try { return localStorage.getItem(weavePlayedKey) === 'true'; } catch { return false; }
+}
+
+export function useWeavePlayed() {
+  const [played, setPlayed] = useState(hasPlayedWeave);
+  useEffect(() => {
+    const sync = () => setPlayed(hasPlayedWeave());
+    const storage = (event: StorageEvent) => { if (event.key === weavePlayedKey || event.key === null) sync(); };
+    window.addEventListener('storage', storage);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  function markPlayed() {
+    if (played) return;
+    setPlayed(true);
+    try { localStorage.setItem(weavePlayedKey, 'true'); } catch { /* In-memory only. */ }
+  }
+  return { played, markPlayed };
+}
+
+export function GameTabs({ active, playedWeave }: { active: GameTab | null; playedWeave: boolean }) {
   const root = active === 'weave' ? '../' : import.meta.env.BASE_URL;
   return <nav className="game-tabs" aria-label="Games">
     <a href={root} aria-current={active === 'azurdle' ? 'page' : undefined}><GameIcon game="azurdle"/>Azurdle</a>
-    <a href={`${root}?game=azconnect`} aria-current={active === 'azconnect' ? 'page' : undefined}><GameIcon game="azconnect"/>AzConnect{!playedConnect && <span className="new-game-badge">New</span>}</a>
+    <a href={`${root}weave/`} aria-current={active === 'weave' ? 'page' : undefined}><GameIcon game="weave"/>Cloud Weave{!playedWeave && <span className="new-game-badge">New</span>}</a>
     <a href={`${root}?game=icons`} aria-current={active === 'azicon' ? 'page' : undefined}><GameIcon game="azicon"/>AzIcon</a>
-    <a href={`${root}weave/`} aria-current={active === 'weave' ? 'page' : undefined}><GameIcon game="weave"/>Cloud Weave</a>
   </nav>;
 }
 
 function GameIcon({ game }: { game: GameTab }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {game === 'azurdle' && <><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M8 8a2 2 0 1 1 3 1.7q-1 .5-1 1.5m0 2.5h.01"/></>}
-    {game === 'azconnect' && <><path d="M7 5h10M5 7v10m14-10v10M7 19h10"/>{[5,19].flatMap(x => [5,19].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6"/>))}</>}
     {game === 'azicon' && <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>}
     {game === 'weave' && <path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3-1 4-2m4-6c1-1 2-2 4-2h3M3 12h4m10 0h4"/>}
   </svg>;
@@ -54,8 +77,8 @@ export function Chances({ remaining, total, label }: { remaining: number; total:
   </span>;
 }
 
-export function ServiceIcon({ service, mystery = false }: { service: Service; mystery?: boolean }) {
-  return <img className="service-icon" src={iconUrl(service)} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
+export function ServiceIcon({ service, mystery = false, base }: { service: Service; mystery?: boolean; base?: string }) {
+  return <img className="service-icon" src={iconUrl(service, base)} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
 }
 
 type MenuItem = { label: string; icon: Parameters<typeof PortalIcon>[0]['kind']; action: () => void; checked?: boolean; divider?: boolean };

@@ -5,12 +5,11 @@ How many Azure icons do you actually recognize?
 | Play | The challenge |
 | --- | --- |
 | [Azurdle](https://azurdle.cloud/) | See the icon. Name the service in five guesses. |
-| [AzConnect](https://azurdle.cloud/?game=azconnect) | Sort 16 services into four hidden groups. Figure out what they have in common. |
-| [AzIcon](https://azurdle.cloud/?game=icons) | Know the name? Find its icon among 16 lookalikes. |
 | [Cloud Weave](https://azurdle.cloud/weave/) | Find four links between service names. Spelling counts. |
+| [AzIcon](https://azurdle.cloud/?game=icons) | Know the name? Find its icon among 16 lookalikes. |
 
-Daily puzzles change at **00:00 UTC**. No account needed. Azurdle, AzConnect,
-and AzIcon save progress and streaks in your browser.
+Daily puzzles change at **00:00 UTC**. No account needed. Azurdle and AzIcon
+save progress and streaks in your browser.
 
 ## A few clues
 
@@ -18,23 +17,18 @@ and AzIcon save progress and streaks in your browser.
 Tap a suggestion or press Enter to guess. Each miss or skip unlocks another clue:
 category, description preview, full description, then the first letter.
 
-**AzConnect:** Pick four services and press **Check**. “One away” means three
-belong together. Solve a group to see the connection, then open **Why they
-connect** for the details. Five misses end the round. The daily rotation has
-110 boards.
-
-**AzIcon:** Pick an icon to reveal its name. You get five guesses. In both
-icon games, 🟩 means correct, 🟨 means a shared category, and 🟥 means no overlap.
-For example, Functions and Container Apps both count as Compute and Containers.
-
 **Cloud Weave** by Scott Hanselman: Pick four names and **Check thread**.
 Think about what the services do, but also look for hidden words, initials,
 and patterns. Four distinct mistakes reveal the answers. Six boards rotate
 daily. **Random board** starts practice. Reloading clears your round.
 
+**AzIcon:** Pick an icon to reveal its name. You get five guesses. In both
+icon games, 🟩 means correct, 🟨 means a shared category, and 🟥 means no overlap.
+For example, Functions and Container Apps both count as Compute and Containers.
+
 ## Challenge a friend
 
-In Azurdle, AzConnect, or AzIcon, choose **Game → Practice**, then **Copy link**. Your friend gets the same
+In Azurdle or AzIcon, choose **Game → Practice**, then **Copy link**. Your friend gets the same
 puzzle with a fresh start. Practice doesn’t touch your daily streak.
 
 Finished the daily? **Share result** keeps the answer secret:
@@ -71,7 +65,7 @@ and deploys `main` to GitHub Pages.
 
 ## Add a puzzle or game
 
-All four games use [the same catalog](src/catalog.ts): 200 products, 21
+All games use [the same catalog](src/catalog.ts): 200 products, 21
 categories, and 180 services with matched icons.
 
 ```ts
