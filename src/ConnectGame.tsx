@@ -73,7 +73,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     return () => window.clearTimeout(timer);
   }, [toast, checks]);
 
-  // Move the service names from their old tile bounds into their new row.
+  // Move each intact square from its previous position into the solved row.
   useLayoutEffect(() => {
     const root = panel.current;
     if (!root || !positions.current.size) return;
@@ -88,7 +88,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
         const to = item.getBoundingClientRect();
         const x = from.left - to.left, y = from.top - to.top;
         item.animate([
-          { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+          { transform: `translate(${x}px, ${y}px)` },
           { transform: 'none' },
         ], { duration: 440, easing: 'cubic-bezier(.2,.75,.25,1)' });
       }
@@ -153,7 +153,10 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
       const group = board[i];
       return <section className="connection" data-color={i} key={i} tabIndex={-1} aria-label={group.label}>
         <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
-        <div className="connection-services">{group.serviceIds.map(id => <span key={id} data-service={id}>{displayName(byId.get(id)!)}</span>)}</div>
+        <div className="connect-tiles connection-services">{group.serviceIds.map(id => {
+          const service = byId.get(id)!;
+          return <div key={id} data-service={id} title={service.name}><TileContent service={service}/></div>;
+        })}</div>
         <details><summary>Why they connect</summary><p>{group.explanation}</p></details>
       </section>;
     })}
