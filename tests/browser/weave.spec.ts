@@ -1,6 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { byId, shortName } from '../../src/catalog';
-import { boards } from '../../src/weave';
+import { boards, dailyIndex } from '../../src/weave';
+
+async function choose(page: Page, menu: string, name: string) {
+  const toggle = page.getByRole('button', { name: 'Open navigation' });
+  if (await toggle.isVisible()) await toggle.click();
+  await page.getByRole('menuitem', { name: menu, exact: true }).click();
+  const radio = menu === 'Game' && name !== 'New practice';
+  await page.getByRole(radio ? 'menuitemradio' : 'menuitem', { name, exact: true }).click();
+}
 
 test('shuffle moves every unsolved tile between fades and preserves selections', async ({ page }) => {
   await page.goto('/weave/');
@@ -58,7 +66,7 @@ test('Cloud Weave is second and New clears only after the first checked thread',
   await expect(links).toHaveText(['Azurdle', /Cloud Weave.*New/, 'AzIcon']);
   await links.nth(1).click();
   await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('button', { name: 'Random board' }).click();
+  await choose(page, 'Game', 'New practice');
   for (let i = 0; i < 4; i++) await page.locator('.weave-list button').nth(i).click();
   await expect(links.nth(1).locator('.new-game-badge')).toBeVisible();
   await page.getByRole('button', { name: /Check thread/ }).click();
@@ -70,13 +78,14 @@ test('Cloud Weave is second and New clears only after the first checked thread',
 });
 
 test('weave works from the nested entry with keyboard controls', async ({ page }) => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  await page.clock.install({ time: new Date(now) });
   await page.goto('/weave/');
-  const header = page.getByRole('banner');
-  const board = Number((await header.innerText()).split('Board ')[1]);
+  await expect(page.locator('.menu-status')).toHaveText('Daily #1');
   const tiles = page.getByRole('group');
   await expect(tiles.getByRole('button')).toHaveCount(16);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const group of boards[board - 1]) {
+  for (const group of boards[dailyIndex(now)]) {
     for (const id of group.ids) {
       const tile = tiles.getByRole('button', { name: shortName(byId.get(id)!), exact: true });
       await tile.press('Space');
@@ -87,8 +96,14 @@ test('weave works from the nested entry with keyboard controls', async ({ page }
   await expect(page.getByRole('status')).toContainText('You win');
   await expect(page.locator('.connection')).toHaveCount(4);
   await expect(page.locator('.connection-services > [data-service]')).toHaveCount(16);
-  await page.getByRole('button', { name: 'Random board' }).click();
-  await expect(header).not.toContainText(`Board ${board}`);
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('You win');
+  await choose(page, 'View', 'Statistics');
+  await expect(page.getByRole('dialog', { name: 'Cloud Weave statistics' })).toBeVisible();
+  await expect(page.locator('.stats-grid strong')).toHaveText(['1', '100%', '1', '1']);
+  await page.getByRole('button', { name: 'OK' }).click();
+  await choose(page, 'Game', 'New practice');
+  await expect(page.locator('.menu-status')).toHaveText('Practice');
   await expect(tiles.getByRole('button')).toHaveCount(16);
 });
 
@@ -97,22 +112,38 @@ test('Weave keeps practice separate while the daily board rolls over at midnight
   await page.goto('/');
   await page.getByRole('button', { name: "Let's do it" }).click();
   await page.getByRole('link', { name: 'Cloud Weave' }).click();
-  const header = page.getByRole('banner');
-  const before = await header.innerText();
+  const header = page.locator('.menu-status');
+  await expect(header).toHaveText('Daily #1');
   const first = page.locator('.weave-list button').first();
   await first.click();
-  await page.getByRole('button', { name: 'Random board' }).click();
-  await page.getByRole('button', { name: 'Back to daily' }).click();
+  await choose(page, 'Game', 'New practice');
+  const practiceLink = page.url();
+  await choose(page, 'Game', 'Daily');
   await expect(first).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Random board' }).click();
+  await choose(page, 'Game', 'Practice');
+  await expect(page).toHaveURL(practiceLink);
   await first.click();
+  await page.reload();
   await page.clock.fastForward(35000);
   await expect(header).toContainText('Practice');
   await expect(first).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Back to daily' }).click();
-  await expect(header).toContainText('Daily (UTC)');
-  await expect(header).not.toHaveText(before);
+  await choose(page, 'Game', 'Daily');
+  await expect(header).toHaveText('Daily #2');
   await expect(first).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('link', { name: 'AzIcon' }).click();
   await expect(page.locator('.icon-choice')).toHaveCount(16);
+});
+
+test('compact Weave menus expose the shared directory, instructions and credits', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto('/weave/');
+  await choose(page, 'Help', 'How to play');
+  await expect(page.getByRole('dialog')).toContainText('Find four hidden threads');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await choose(page, 'Help', 'About Azurdle');
+  await expect(page.getByRole('dialog')).toContainText('Scott Hanselman');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await choose(page, 'View', 'Service directory');
+  await page.getByLabel('Search directory').fill('AKS');
+  await expect(page.locator('.directory-service').first()).toContainText('Kubernetes');
 });

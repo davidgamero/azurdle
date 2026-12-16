@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { byId, catalog, categories, guessFeedback, playable, searchServices, services } from './catalog';
-import { buildShareData, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
-import { GameTabs, GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery, useWeavePlayed } from './components';
+import { useEffect, useRef, useState } from 'react';
+import { byId, catalog, guessFeedback } from './catalog';
+import { buildShareData, clueNames, clueText, createPracticePuzzle, dailyAnswer, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, resultTiles, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
+import { GuessInput, ServiceIcon, useWeavePlayed } from './components';
 import { boards, connectNumber, connectRoute, dailyBoard } from './connect';
 import { ConnectGame, ConnectHelp } from './ConnectGame';
 import { IconGame, IconHelp } from './IconGame';
 import { newIconCode, validIconCode } from './iconRound';
 
-// Keep the previous six-attempt saves intact and separate from the new rules.
-const STORAGE = 'azurdle:v2:';
-function load(key: string) { try { return localStorage.getItem(STORAGE + key); } catch { return null; } }
-function save(key: string, value: unknown) { try { localStorage.setItem(STORAGE + key, JSON.stringify(value)); return true; } catch { return false; } }
-type Dialog = 'welcome' | 'help' | 'stats' | 'directory' | 'about' | null;
+import { Portal, useDailyRecords } from './Portal';
+import { load, save, STORAGE } from './storage';
 
 function savedPractice(): PracticePuzzle {
   try {
@@ -32,34 +29,6 @@ function initialRoute(): { mode: Mode; practice: PracticePuzzle; notice: string 
 function readIconCode() {
   const code = new URLSearchParams(location.search).get('round');
   return validIconCode(code) ? code : null;
-}
-
-function Directory({ showIcons }: { showIcons: boolean }) {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All categories');
-  const results = searchServices(query).filter((service) => category === 'All categories' || service.categories.includes(category));
-  return <>
-    <div className="directory-filters">
-      <input aria-label="Search directory" placeholder="Find a service…" value={query} onChange={(event) => setQuery(event.target.value)}/>
-      <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{categories.map((name) => <option key={name}>{name}</option>)}</select>
-    </div>
-    {!showIcons && <p className="directory-hint">Finish today’s daily puzzle to reveal service icons.</p>}
-    <div className="directory-count" role="status">{results.length} services</div>
-    <div className="directory-list">{results.map((service) => <a key={service.id} href={service.url} target="_blank" rel="noreferrer" className="directory-service">
-      {showIcons && <ServiceIcon service={service}/>}
-      <div><strong>{service.name} ↗</strong><div className="directory-tags">{service.categories.map(name => <span className={name === category ? 'selected' : ''} key={name}>{name}</span>)}</div><p>{service.description}</p></div>
-    </a>)}{!results.length && <p>No matching services.</p>}</div>
-  </>;
-}
-
-function Statistics({ records, date, connect }: { records: DailyRecord[]; date: string; connect: boolean }) {
-  const stats = getStats(records, date);
-  return <>
-    <div className="stats-grid">{[[stats.played, 'Played'], [`${stats.winRate}%`, 'Win rate'], [stats.streak, 'Streak'], [stats.best, 'Best']].map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
-    <h3 className="section-label">{connect ? 'Misses in wins' : 'Guesses to win'}</h3>
-    <div className="distribution">{stats.distribution.map((count, index) => <div key={index}><span>{connect ? index : index + 1}</span><div style={{ width: `${Math.max(8, count / Math.max(1, ...stats.distribution) * 100)}%` }}>{count}</div></div>)}</div>
-    <p className="fine-print">Daily games only. Saved in this browser.</p>
-  </>;
 }
 
 function Help() {
@@ -188,9 +157,6 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
 }
 
 export default function App() {
-  const compactHeader = useMediaQuery('(max-height: 700px)');
-  const [now, setNow] = useState(new Date());
-  const date = utcDate(now);
   const [route, setRoute] = useState(initialRoute);
   const [{ connect, board }, setConnect] = useState(connectRoute);
   const { played: playedWeave } = useWeavePlayed();
@@ -198,19 +164,9 @@ export default function App() {
   const [round, setRound] = useState(readIconCode);
   const mode = icons ? (round ? 'practice' : 'daily') : connect ? (board === null ? 'daily' : 'practice') : route.mode;
   const { practice } = route;
-  const boardIndex = board ?? dailyBoard(date);
   const recordKey = icons ? 'icons:records' : connect ? 'connect:records' : 'records';
-  const [dialog, setDialog] = useState<Dialog>(() => load('welcomeSeen') === 'true' ? null : 'welcome');
-  const [records, setRecords] = useState(() => readRecords(load(recordKey)));
-  const dailyCompleted = (!connect && !icons && records.some((record) => record.date === date)) || isFinished(readGame(load(`daily:${date}`), dailyAnswer(date).id));
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    const sync = (event: StorageEvent) => {
-      if (event.key === STORAGE + recordKey) setRecords(readRecords(event.newValue));
-    };
-    window.addEventListener('storage', sync);
-    return () => { clearInterval(timer); window.removeEventListener('storage', sync); };
-  }, [recordKey]);
+  const { date, records, record } = useDailyRecords(recordKey);
+  const boardIndex = board ?? dailyBoard(date);
   useEffect(() => {
     const navigate = () => {
       setConnect(connectRoute());
@@ -221,13 +177,6 @@ export default function App() {
     window.addEventListener('popstate', navigate);
     return () => window.removeEventListener('popstate', navigate);
   }, []);
-  function record(result: DailyRecord) {
-    setRecords((previous) => {
-      const merged = readRecords(JSON.stringify([...previous, ...readRecords(load(recordKey)), result]));
-      if (JSON.stringify(merged) === JSON.stringify(previous)) return previous;
-      save(recordKey, merged); return merged;
-    });
-  }
   function navigate(next: Mode, puzzle = practice) {
     const url = new URL(window.location.href);
     if (next === 'practice') url.searchParams.set('practice', puzzle.code);
@@ -266,47 +215,13 @@ export default function App() {
     else if (connect) openBoard((boardIndex + 1) % boards.length);
     else navigate('practice', createPracticePuzzle(practice.answerId));
   }
-  function closeDialog() {
-    if (dialog === 'welcome') save('welcomeSeen', true);
-    setDialog(null);
-  }
-  const dialogs: Record<Exclude<Dialog, null>, { title: string; body: ReactNode }> = {
-    welcome: icons ? { title: 'Welcome to AzIcon!', body: <IconHelp/> } : connect ? { title: 'Welcome to AzConnect!', body: <ConnectHelp/> } : { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> },
-    help: { title: 'How to play', body: icons ? <IconHelp/> : connect ? <ConnectHelp/> : <Help/> },
-    stats: { title: icons ? 'AzIcon statistics' : connect ? 'AzConnect statistics' : 'Statistics', body: <Statistics records={records} date={date} connect={connect}/> },
-    directory: { title: 'Azure services', body: <Directory showIcons={dailyCompleted}/> },
-    about: { title: 'About Azurdle', body: <>
-      <div className="about-logo"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><h2>Azurdle</h2></div>
-      <p>{services.length} services · {playable.length} official icons</p>
-      <p><a href={catalog.source} target="_blank" rel="noreferrer">Azure product directory ↗</a><br/><a href={catalog.iconSource} target="_blank" rel="noreferrer">Microsoft icon sources & terms ↗</a><br/><a href="https://github.com/davidgamero/azurdle" target="_blank" rel="noreferrer">Source & credits ↗</a></p>
-      <p className="fine-print">Independent educational project. Not affiliated with Microsoft. Product descriptions and icons belong to their respective owners. Catalog: {catalog.fetchedAt.slice(0, 10)}. Services without matched icons use a generic fallback and are excluded from icon puzzles.</p>
-    </> },
-  };
-  const navigation = <MenuBar compact={compactHeader} status={mode === 'daily' ? `Daily #${connect ? connectNumber(date) : puzzleNumber(date)}` : 'Practice'} menus={[
-        { label: 'Game', items: [
-          { label: 'Daily', icon: 'globe', checked: mode === 'daily', action: () => switchMode('daily') },
-          { label: 'Practice', icon: 'play', checked: mode === 'practice', action: () => switchMode('practice') },
-          { label: 'New practice', icon: 'play', divider: true, action: newPractice },
-        ] },
-        { label: 'View', items: [
-          { label: 'Statistics', icon: 'stats', action: () => setDialog('stats') },
-          { label: 'Service directory', icon: 'folder', action: () => setDialog('directory') },
-        ] },
-        { label: 'Help', items: [
-          { label: 'How to play', icon: 'help', action: () => setDialog('help') },
-          { label: 'About Azurdle', icon: 'computer', action: () => setDialog('about') },
-        ] },
-      ]}/>;
-  return <div className={`portal-app ${compactHeader ? 'compact-header' : ''}`}>
-    <header className="portal-header"><div className="portal-header-inner"><div className="brand-links"><button className="brand" onClick={() => switchMode('daily')} aria-label="Azurdle home"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><span>Azurdle<span className="brand-domain">.cloud</span></span></button>
-      <a className="header-github" href="https://github.com/davidgamero/azurdle" target="_blank" rel="noopener noreferrer" aria-label="Azurdle on GitHub (opens in a new tab)" title="View source on GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.83 10.83 0 0 1 5.64 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"/></svg><span>GitHub</span></a></div>{compactHeader ? navigation : <span className="header-caption">Azure service challenge</span>}</div></header>
-    <main className={`game-panel ${connect ? 'connect-panel' : ''}`}>
-      {!compactHeader && navigation}
-      <GameTabs active={connect ? null : icons ? 'azicon' : 'azurdle'} playedWeave={playedWeave}/>
+  const welcome = icons ? { title: 'Welcome to AzIcon!', body: <IconHelp/> } : connect ? { title: 'Welcome to AzConnect!', body: <ConnectHelp/> } : { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> };
+  return <Portal active={connect ? null : icons ? 'azicon' : 'azurdle'} playedWeave={playedWeave}
+    mode={mode} date={date} number={connect ? connectNumber(date) : puzzleNumber(date)} records={records}
+    switchMode={switchMode} newPractice={newPractice} welcome={welcome}
+    help={icons ? <IconHelp/> : connect ? <ConnectHelp/> : <Help/>}>
       {icons ? <IconGame key={round ?? date} date={date} practice={round} next={newPractice} onRecord={record}/> :
         connect ? <ConnectGame key={board === null ? date : board} date={date} index={boardIndex} daily={board === null} openBoard={openBoard} next={newPractice} onRecord={record}/> :
         <div className="game-content">{route.notice && <p className="practice-notice" role="status">{route.notice}</p>}<GamePanel key={mode === 'daily' ? `daily-${date}` : `practice-${practice.code}`} mode={mode} date={date} practiceId={practice.answerId} practiceCode={practice.code} onNewPractice={newPractice} onRecord={record}/></div>}
-    </main>
-    {dialog && <Modal title={dialogs[dialog].title} wide={dialog === 'directory'} actionLabel={dialog === 'welcome' ? "Let's do it" : 'OK'} onClose={closeDialog}>{dialogs[dialog].body}</Modal>}
-  </div>;
+  </Portal>;
 }

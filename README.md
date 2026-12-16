@@ -8,8 +8,8 @@ How many Azure icons do you actually recognize?
 | [Cloud Weave](https://azurdle.cloud/weave/) | Find four links between service names. Spelling counts. |
 | [AzIcon](https://azurdle.cloud/?game=icons) | Know the name? Find its icon among 16 lookalikes. |
 
-Daily puzzles change at **00:00 UTC**. No account needed. Azurdle and AzIcon
-save progress and streaks in your browser.
+Daily puzzles change at **00:00 UTC**. Each game saves its own progress and
+streak in your browser. No account needed.
 
 ## A few clues
 
@@ -20,7 +20,8 @@ category, description preview, full description, then the first letter.
 **Cloud Weave** by Scott Hanselman: Pick four names and **Check thread**.
 Think about what the services do, but also look for hidden words, initials,
 and patterns. Four distinct mistakes reveal the answers. Six boards rotate
-daily. **Random board** starts practice. Reloading clears your round.
+daily. **Game → Practice** resumes your last practice board. **New practice**
+starts a different one. Check your daily streak under **View → Statistics**.
 
 **AzIcon:** Pick an icon to reveal its name. You get five guesses. In both
 icon games, 🟩 means correct, 🟨 means a shared category, and 🟥 means no overlap.

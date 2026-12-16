@@ -1,15 +1,10 @@
-.weave-home { text-decoration: none; }
 @keyframes weave-out { to { opacity: 0; } }
 @keyframes weave-in { from { opacity: 0; } }
 .weave-list[data-fade="out"] { animation: weave-out 170ms ease-in both; }
 .weave-list[data-fade="in"] { animation: weave-in 240ms ease-out both; }
-.weave-mode { color: #d7e7f6; font-size: 13px; white-space: nowrap; }
 .weave .connect-result { font-size: 18px; font-weight: 600; }
 .weave .connect-controls { max-width: 580px; margin: 0 auto; }
-.weave-modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.weave footer { margin-top: 22px; color: #46596b; font-size: 12px; text-align: center; line-height: 1.5; }
 @media (max-width: 360px) {
-  .weave-domain { display: none; }
   .weave .connect-buttons button { font-size: 13px; }
 }
 /* Keep every letter of the wordplay clues visible on small tiles. */

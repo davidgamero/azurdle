@@ -3,6 +3,7 @@ import { DAY, shuffle } from './game';
 
 export { boards };
 export const dailyIndex = (now = Date.now()) => Math.floor(now / DAY) % boards.length;
+export const weaveNumber = (date: string) => Math.floor((Date.parse(date) - Date.UTC(2026, 11, 16)) / DAY) + 1;
 export const anotherIndex = (current: number) =>
   (current + 1 + Math.floor(Math.random() * (boards.length - 1))) % boards.length;
 
@@ -15,8 +16,31 @@ export function start(index: number) {
   };
 }
 
-type Round = ReturnType<typeof start>;
+export type Round = ReturnType<typeof start>;
 export const finished = (round: Round) => !round.tiles.length || round.misses.length === 4;
+
+export function readRound(raw: string | null, index: number): Round {
+  try {
+    const saved = JSON.parse(raw ?? 'null');
+    if (saved?.index !== index) return start(index);
+    const { solved, selected, misses, tiles } = saved;
+    if (![solved, selected, misses, tiles].every(values => Array.isArray(values) && new Set(values).size === values.length)) return start(index);
+    const groups = boards[index];
+    if (solved.some((i: number) => !Number.isInteger(i) || !groups[i])) return start(index);
+    const remaining = groups.flatMap((group, i) => solved.includes(i) ? [] : group.ids);
+    if (tiles.length !== remaining.length || !remaining.every(id => tiles.includes(id)) || selected.length > 4
+      || !selected.every((id: string) => remaining.includes(id)) || misses.length > 4 || (!tiles.length && misses.length === 4)) return start(index);
+    const ids = groups.flatMap(group => group.ids);
+    for (const key of misses) {
+      const guess = key.split(',');
+      if (guess.length !== 4 || new Set(guess).size !== 4 || guess.sort().join(',') !== key
+        || !guess.every((id: string) => ids.includes(id)) || groups.some(group => group.ids.every(id => guess.includes(id)))) return start(index);
+    }
+    const message = !tiles.length ? 'All four threads woven. You win!' : misses.length === 4
+      ? 'Out of tries. All threads revealed.' : `${selected.length} of 4 selected.`;
+    return { index, solved, selected, misses, tiles, message };
+  } catch { return start(index); }
+}
 
 export function toggle(round: Round, id: string): Round {
   if (finished(round) || !round.tiles.includes(id)) return round;
