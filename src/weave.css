@@ -1,0 +1,34 @@
+.weave-home { color: white; font-weight: 600; }
+.weave { max-width: 800px; margin: auto; padding: 0 16px 32px; }
+.weave h1 { margin: 18px 0 0; font-size: 1.75rem; }
+.weave p { margin: 6px 0 12px; }
+.weave-bar, .weave-actions { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.weave [role=status] { color: #17476b; font-weight: 600; }
+.weave-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.weave button {
+  background: white;
+  border: 1px solid #8999a7;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.weave-list button {
+  text-align: left;
+  border-left: 5px solid #658399;
+  min-height: 76px;
+}
+.weave button:enabled:hover { border-color: var(--blue); }
+.weave button[aria-pressed=true] { background: #d9f0ff; border-color: var(--blue-dark); }
+.weave button[aria-pressed=true]::before { content: '✓ '; }
+.weave-actions { margin: 12px 0; justify-content: flex-end; }
+.weave-actions button:last-child { background: var(--blue-dark); color: white; }
+.weave button:disabled { opacity: .6; cursor: default; }
+.weave section { background: white; padding: 10px 14px; border-left: 5px solid #00766c; margin-top: 8px; }
+.weave section p { margin-bottom: 0; }
+.weave footer { margin-top: 24px; color: #46596b; line-height: 1.5; }
+@media (max-width: 620px) {
+  .weave { padding-inline: 10px; }
+  .weave-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .weave-list button { min-height: 48px; padding: 5px 7px; }
+}

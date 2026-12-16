@@ -8,6 +8,18 @@ A daily Azure-service guessing game with a compact Azure Portal-inspired interfa
 Built with React, TypeScript, and Vite. Runs entirely on static GitHub Pages:
 no backend, account, API keys, or runtime requests to Microsoft.
 
+## Cloud Weave
+
+Open `/weave/` under the site root (or `/azurdle/weave/` on project Pages).
+Pick four services and check the thread. Four distinct mistakes reveal the
+remaining answers. The board rotates at midnight UTC through six curated
+boards; **Random board** starts a different one. Rounds are not saved.
+
+`src/data/weave.json` groups catalog IDs by board. Only short product names
+are displayed; clues are original. See [third-party notices](THIRD_PARTY_NOTICES.md).
+When adding a board, add its four matching rules in `tests/weave.test.ts`.
+`npm test` checks each rule against all 16 labels, including decoys.
+
 ## Play
 
 On your first visit, choose **Let's do it** in the welcome dialog to get started.
