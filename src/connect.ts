@@ -1,8 +1,16 @@
 import first from './data/azconnect-a.json' with { type: 'json' };
 import second from './data/azconnect-b.json' with { type: 'json' };
+import infra from './data/azconnect-infra.json' with { type: 'json' };
+import data from './data/azconnect-data.json' with { type: 'json' };
+import dev from './data/azconnect-dev.json' with { type: 'json' };
+import ai from './data/azconnect-ai.json' with { type: 'json' };
+import ops from './data/azconnect-ops.json' with { type: 'json' };
 import { DAY } from './game';
 
-export const boards = [...first, ...second];
+// Preserve existing practice numbers. Interleave the five collections so
+// consecutive days don't all focus on the same part of Azure.
+const expansion = infra.flatMap((board, i) => [board, data[i], dev[i], ai[i], ops[i]]);
+export const boards = [...first, ...second, ...expansion];
 export type Board = typeof boards[number];
 // Only checks saved before hidden groups included a selected theme.
 export type Check = { ids: string[]; theme?: number };

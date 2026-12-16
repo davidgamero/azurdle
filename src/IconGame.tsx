@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ServiceIcon } from './components';
+import { Chances, ServiceIcon } from './components';
 import { byId, guessFeedback } from './catalog';
 import { isFinished, isWon, makeAttempt, MAX_ATTEMPTS, puzzleNumber, resultTiles, type DailyRecord } from './game';
 import { iconRound, readIconGame } from './iconRound';
@@ -74,16 +74,13 @@ export function IconGame({ date, practice, next, onRecord }: Props) {
   }
 
   return <div className="game-content icon-game">
-    <header className="game-heading">
-      <h1>AzIcon</h1>
-      {!finished && <span className="attempt-counter">{MAX_ATTEMPTS - count} {count === MAX_ATTEMPTS - 1 ? 'guess' : 'guesses'} left</span>}
-    </header>
     {practice && <div className="practice-sharing">
       <div className="practice-share-row"><code aria-label="Practice code">{practice}</code><button className="portal-button" onClick={() => copy('link')}>Copy link</button></div>
       {!finished && <div className="practice-link-status" role="status">{status}</div>}
       {manual === 'link' && <input className="practice-link" aria-label="Practice puzzle link" readOnly value={url.href} onFocus={event => event.target.select()}/>}
     </div>}
-    <h2 className="icon-prompt"><span>Find the icon for</span>{answer.name}</h2>
+    <h1 className="icon-prompt"><span>Find the icon for</span>{answer.name}</h1>
+    {!finished && <Chances label="Guesses left" remaining={MAX_ATTEMPTS - count} total={MAX_ATTEMPTS}/>}
     <div className="icon-grid" role="group" aria-label="Icon choices">
       {choices.map((item, index) => {
         const guess = game.attempts.findIndex(attempt => attempt.id === item.id);

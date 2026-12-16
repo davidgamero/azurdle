@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DailyRecord } from './game';
 import { byId, displayName, type Service } from './catalog';
-import { ServiceIcon } from './components';
+import { Chances, ServiceIcon } from './components';
 import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from './connect';
 
 export function ConnectHelp() {
@@ -25,6 +25,14 @@ const compactLabels: Record<string, string> = {
   'azure-document-intelligence-in-foundry-tools': 'Document AI',
   'azure-ai-immersive-reader': 'Immersive Reader',
   'azure-multicloud-interconnect': 'Multi-cloud Link',
+  'azure-deployment-environments': 'Deploy Envs',
+  'azure-kubernetes-fleet-manager': 'K8s Fleet Manager',
+  'azure-virtual-network-manager': 'VNet Manager',
+  'content-safety-in-foundry-control-plane': 'Content Safety',
+  'data-science-virtual-machines': 'Data Science VMs',
+  'observability-in-foundry-control-plane': 'Foundry Monitoring',
+  'sql-server-on-azure-virtual-machines': 'SQL Server on VMs',
+  'update-management-center': 'Update Manager',
   'defender-external-attack-surface-management': 'Defender EASM',
   'github-advanced-security': 'GitHub Adv. Security',
   'github-advanced-security-for-azure-devops': 'GHAS for DevOps',
@@ -64,14 +72,31 @@ function shuffle(ids: string[]) {
   return result;
 }
 
+const savePrefix = 'azconnect:v1:';
+export const connectPlayedKey = 'azconnect:played';
+
+export function hasPlayedConnect() {
+  try {
+    if (localStorage.getItem(connectPlayedKey)) return true;
+    // Earlier versions saved an empty array even when someone only opened a board.
+    return Object.keys(localStorage).some(key => {
+      if (!key.startsWith(savePrefix)) return false;
+      try {
+        const history = JSON.parse(localStorage.getItem(key) ?? 'null');
+        return Array.isArray(history) && history.length > 0;
+      } catch { return false; }
+    });
+  } catch { return false; }
+}
+
 type Props = {
   date: string; index: number; daily: boolean; openBoard: (index: number) => void;
-  next: () => void; onRecord: (record: DailyRecord) => void;
+  next: () => void; onRecord: (record: DailyRecord) => void; onPlayed: () => void;
 };
 
-export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: Props) {
+export function ConnectGame({ date, index, daily, openBoard, next, onRecord, onPlayed }: Props) {
   const board = boards[index];
-  const key = `azconnect:v1:${daily ? date : `practice:${index}`}`;
+  const key = `${savePrefix}${daily ? date : `practice:${index}`}`;
   const [checks, setChecks] = useState(() => {
     try { return restoreChecks(board, localStorage.getItem(key)); } catch { return []; }
   });
@@ -130,6 +155,10 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
   function check() {
     const attempt = { ids: picked };
     if (!canCheck(board, checks, attempt)) return;
+    if (!checks.length) {
+      onPlayed();
+      try { localStorage.setItem(connectPlayedKey, 'true'); } catch { setStorageFailed(true); }
+    }
     const updated = [...checks, attempt];
     const state = score(board, updated);
     setChecks(updated);
@@ -159,8 +188,9 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
   const duplicate = picked.length === 4 && !canCheck(board, checks, { ids: picked });
   return <div className="game-content connect" ref={panel}>
     <div role="status" className="connect-toast">{toast}</div>
-    <header className="game-heading"><h1>AzConnect</h1>
-      <span className="attempt-counter">{won ? 4 : solved.size}/4 connected · {misses}/{missLimit} misses</span>
+    <header className="game-heading"><h1 className="sr-only">AzConnect</h1>
+      <span className="attempt-counter">{won ? 4 : solved.size}/4 connected</span>
+      <Chances label="Misses left" remaining={missLimit - misses} total={missLimit}/>
     </header>
     {!daily && <div className="practice-share-row">
       <select aria-label="Practice board" className="portal-button" value={index} onChange={e => openBoard(Number(e.target.value))}>
@@ -172,7 +202,8 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     {revealed.map(i => {
       const group = board[i];
       return <section className="connection" data-color={i} key={i} tabIndex={-1} aria-label={group.label}>
-        <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
+        <h2>{group.label}</h2>
+        {!won && !solved.has(i) && <p className="revealed-group">Revealed after five misses</p>}
         <div className="connection-services">{group.serviceIds.map(id => {
           const service = byId.get(id)!;
           return <div key={id} data-service={id} title={service.name}><TileContent service={service}/></div>;

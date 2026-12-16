@@ -9,18 +9,27 @@ import { iconRound } from '../src/iconRound';
 
 test('each daily AzConnect board has four distinct, solvable themes', () => {
   const groups = new Set<string>();
+  const layouts = new Set<string>();
   const days = new Set<number>();
+  const launch = Date.UTC(2026, 11, 16);
+  assert.ok(boards.length >= 110);
   for (const [index, board] of boards.entries()) {
-    days.add(dailyBoard(utcDate(new Date(EPOCH + index * DAY))));
+    const daily = dailyBoard(utcDate(new Date(launch + index * DAY)));
+    if (index < 10) assert.equal(daily, index, 'keep the launch boards in order');
+    days.add(daily);
     assert.equal(board.length, 4);
     assert.equal(new Set(board.map(g => g.label)).size, 4);
-    assert.equal(new Set(board.flatMap(g => g.serviceIds)).size, 16);
+    const ids = board.flatMap(g => g.serviceIds);
+    assert.equal(new Set(ids).size, 16, `Duplicate service on board ${index + 1}`);
+    const layout = ids.sort().join(',');
+    assert.ok(!layouts.has(layout), `Repeated board ${index + 1}`);
+    layouts.add(layout);
     for (const group of board) {
       assert.ok(group.label && group.explanation);
       assert.equal(group.serviceIds.length, 4);
       for (const id of group.serviceIds) assert.ok(byId.has(id), id);
       const key = [...group.serviceIds].sort().join(',');
-      assert.ok(!groups.has(key), group.label);
+      assert.ok(!groups.has(key), `Repeated group on board ${index + 1}: ${group.label}`);
       groups.add(key);
     }
     const checks = board.slice(0, 3).reverse().map(g => ({ ids: g.serviceIds }));
@@ -28,6 +37,21 @@ test('each daily AzConnect board has four distinct, solvable themes', () => {
     assert.ok(!canCheck(board, checks, { ids: board[3].serviceIds }));
   }
   assert.equal(days.size, boards.length);
+});
+
+test('no board can be partitioned a second way using other published AzConnect groups', () => {
+  const groups = boards.flat().map(group => group.serviceIds);
+  for (const [index, board] of boards.entries()) {
+    const ids = board.flatMap(group => group.serviceIds);
+    const candidates = groups.filter(group => group.every(id => ids.includes(id)));
+    // Always cover the first remaining service so each solution is counted once.
+    function solutions(left: string[]): number {
+      if (!left.length) return 1;
+      return candidates.filter(group => group.includes(left[0]) && group.every(id => left.includes(id)))
+        .reduce((count, group) => count + solutions(left.filter(id => !group.includes(id))), 0);
+    }
+    assert.equal(solutions(ids), 1, `Ambiguous board ${index + 1}`);
+  }
 });
 
 test('AzConnect counts matches, rejects repeated checks and stops at five misses', () => {

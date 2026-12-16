@@ -32,6 +32,15 @@ export function GameIcon({ game }: { game: 'azurdle' | 'azconnect' | 'azicon' })
   </svg>;
 }
 
+export function Chances({ remaining, total, label }: { remaining: number; total: number; label: string }) {
+  return <span className="chances" role="img" aria-label={`${label}: ${remaining} of ${total}`}>
+    {label}
+    <span className="chance-dots" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => <span key={i} className={i < remaining ? 'available' : ''}/>)}
+    </span>
+  </span>;
+}
+
 export function ServiceIcon({ service, mystery = false }: { service: Service; mystery?: boolean }) {
   return <img className="service-icon" src={iconUrl(service)} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
 }

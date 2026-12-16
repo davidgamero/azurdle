@@ -2,7 +2,20 @@ import { test, expect } from '@playwright/test';
 import { boards } from '../../src/connect';
 import { byId, displayName } from '../../src/catalog';
 
+test('New badge distinguishes existing guesses from an unopened practice round', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: "Let's do it" }).click();
+  await page.evaluate(() => localStorage.setItem('azconnect:v1:practice:0', '[]'));
+  await page.reload();
+  await expect(page.locator('.new-game-badge')).toBeVisible();
+  await page.evaluate(ids => localStorage.setItem('azconnect:v1:practice:0', JSON.stringify([{ ids }])), boards[0][0].serviceIds);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'AzConnect', exact: true })).toBeVisible();
+  await expect(page.locator('.new-game-badge')).toHaveCount(0);
+});
+
 test('every practice board starts with four rows of four square service tiles', async ({ page, isMobile }) => {
+  test.setTimeout(60000);
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/?game=azconnect&board=1');
   await page.getByRole('button', { name: "Let's do it" }).click();
@@ -26,7 +39,9 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
   await page.goto('/');
   await page.getByRole('button', { name: "Let's do it" }).click();
+  await expect(page.getByText('New', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'AzConnect' }).click();
+  await expect(page.locator('.chance-dots .available')).toHaveCount(5);
   const board = boards[0];
   const pick = async (ids: string[]) => {
     for (const id of ids) await page.getByRole('button', { name: displayName(byId.get(id)!), exact: true }).click();
@@ -38,17 +53,21 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   }
   await pick([...board[3].serviceIds.slice(0, 3), board[1].serviceIds[0]]);
   await expect(page.getByRole('status').filter({ hasText: 'One away' })).toBeVisible();
+  await expect(page.locator('.new-game-badge')).toHaveCount(0);
+  await expect(page.locator('.chance-dots .available')).toHaveCount(4);
   await expect(page.getByText('One away')).toBeHidden();
   await expect(page.locator('.connection')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear' }).click();
   const gridWidth = await page.locator('.connect-tiles').evaluate(grid => grid.clientWidth);
   await pick(board[3].serviceIds);
-  await expect(page.locator('.connection h2')).toContainText(board[3].label);
+  await expect(page.locator('.connection h2')).toHaveText(board[3].label);
   const solvedTiles = page.locator('.connection-services > [data-service]');
   await expect(solvedTiles).toHaveCount(4);
   expect(await solvedTiles.first().evaluate(node => node.getAnimations().length)).toBeGreaterThan(0);
   const firstColor = await page.locator('.connection').evaluate(bar => getComputedStyle(bar).backgroundColor);
   await page.reload();
+  await expect(page.locator('.new-game-badge')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Misses left: 4 of 5' })).toBeVisible();
   await page.getByText('Why they connect').click();
   await expect(page.locator('.connection')).toContainText(board[3].explanation);
   await expect(page.locator('.connect-tiles button')).toHaveCount(12);

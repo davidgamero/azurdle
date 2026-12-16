@@ -75,7 +75,7 @@ test('practice link reproduces the grid and five misses end only that round', as
   expect(result).toContain(link);
   expect(result).not.toContain(answer.name);
   await page.getByRole('button', { name: 'Play again' }).click();
-  await expect(page.getByText('5 guesses left')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Guesses left: 5 of 5' })).toBeVisible();
   await page.goto(link);
   await expect(page.getByText('Out of guesses')).toBeVisible();
   expect(await sources()).toEqual(original);

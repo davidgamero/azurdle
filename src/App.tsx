@@ -3,7 +3,7 @@ import { byId, catalog, categories, guessFeedback, playable, searchServices, ser
 import { buildShareData, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
 import { GameIcon, GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
 import { boards, connectNumber, connectRoute, dailyBoard } from './connect';
-import { ConnectGame, ConnectHelp } from './ConnectGame';
+import { ConnectGame, ConnectHelp, connectPlayedKey, hasPlayedConnect } from './ConnectGame';
 import { IconGame, IconHelp } from './IconGame';
 import { newIconCode, validIconCode } from './iconRound';
 
@@ -193,6 +193,7 @@ export default function App() {
   const date = utcDate(now);
   const [route, setRoute] = useState(initialRoute);
   const [{ connect, board }, setConnect] = useState(connectRoute);
+  const [playedConnect, setPlayedConnect] = useState(hasPlayedConnect);
   const icons = new URLSearchParams(location.search).get('game') === 'icons';
   const [round, setRound] = useState(readIconCode);
   const mode = icons ? (round ? 'practice' : 'daily') : connect ? (board === null ? 'daily' : 'practice') : route.mode;
@@ -204,7 +205,10 @@ export default function App() {
   const dailyCompleted = (!connect && !icons && records.some((record) => record.date === date)) || isFinished(readGame(load(`daily:${date}`), dailyAnswer(date).id));
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
-    const sync = (event: StorageEvent) => { if (event.key === STORAGE + recordKey) setRecords(readRecords(event.newValue)); };
+    const sync = (event: StorageEvent) => {
+      if (event.key === STORAGE + recordKey) setRecords(readRecords(event.newValue));
+      if (event.key === connectPlayedKey || event.key === null) setPlayedConnect(hasPlayedConnect());
+    };
     window.addEventListener('storage', sync);
     return () => { clearInterval(timer); window.removeEventListener('storage', sync); };
   }, [recordKey]);
@@ -301,11 +305,11 @@ export default function App() {
       {!compactHeader && navigation}
       <nav className="game-tabs" aria-label="Games">
         <a href={import.meta.env.BASE_URL} aria-current={!connect && !icons ? 'page' : undefined}><GameIcon game="azurdle"/>Azurdle</a>
-        <a href="?game=azconnect" aria-current={connect ? 'page' : undefined}><GameIcon game="azconnect"/>AzConnect</a>
+        <a href="?game=azconnect" aria-current={connect ? 'page' : undefined}><GameIcon game="azconnect"/>AzConnect{!playedConnect && <span className="new-game-badge">New</span>}</a>
         <a href="?game=icons" aria-current={icons ? 'page' : undefined}><GameIcon game="azicon"/>AzIcon</a>
       </nav>
       {icons ? <IconGame key={round ?? date} date={date} practice={round} next={newPractice} onRecord={record}/> :
-        connect ? <ConnectGame key={board === null ? date : board} date={date} index={boardIndex} daily={board === null} openBoard={openBoard} next={newPractice} onRecord={record}/> :
+        connect ? <ConnectGame key={board === null ? date : board} date={date} index={boardIndex} daily={board === null} openBoard={openBoard} next={newPractice} onRecord={record} onPlayed={() => setPlayedConnect(true)}/> :
         <div className="game-content">{route.notice && <p className="practice-notice" role="status">{route.notice}</p>}<GamePanel key={mode === 'daily' ? `daily-${date}` : `practice-${practice.code}`} mode={mode} date={date} practiceId={practice.answerId} practiceCode={practice.code} onNewPractice={newPractice} onRecord={record}/></div>}
     </main>
     {dialog && <Modal title={dialogs[dialog].title} wide={dialog === 'directory'} actionLabel={dialog === 'welcome' ? "Let's do it" : 'OK'} onClose={closeDialog}>{dialogs[dialog].body}</Modal>}
