@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from 'react';
+import { loadString, remove, save } from './storage';
 import { displayName, iconUrl, searchServices, type Service } from './catalog';
 
 export function useMediaQuery(query: string) {
@@ -51,12 +52,29 @@ export function useWeavePlayed() {
   return { played, markPlayed };
 }
 
-export function GameTabs({ active, playedWeave }: { active: GameTab | null; playedWeave: boolean }) {
+const practiceParam = { azurdle: 'practice', weave: 'board', azicon: 'round' };
+
+export function GameTabs({ active, playedWeave, practice }: { active: GameTab | null; playedWeave: boolean; practice: boolean }) {
   const root = active === 'weave' ? '../' : import.meta.env.BASE_URL;
+  // Remember just the current practice identifier. Direct daily and shared
+  // links remain authoritative; only the game tabs resume the last round.
+  const current = active && practice ? new URLSearchParams(location.search).get(practiceParam[active]) : null;
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (current) save(`resume:${active}`, current);
+    else remove(`resume:${active}`);
+  }, [active, current]);
+  function href(game: GameTab) {
+    const params = new URLSearchParams();
+    if (game === 'azicon') params.set('game', 'icons');
+    const code = game === active ? current : loadString(`resume:${game}`);
+    if (code) params.set(practiceParam[game], code);
+    return `${root}${game === 'weave' ? 'weave/' : ''}${params.size ? `?${params}` : ''}`;
+  }
   return <nav className="game-tabs" aria-label="Games">
-    <a href={root} aria-current={active === 'azurdle' ? 'page' : undefined}><GameIcon game="azurdle"/>Azurdle</a>
-    <a href={`${root}weave/`} aria-current={active === 'weave' ? 'page' : undefined}><GameIcon game="weave"/>Cloud Weave{!playedWeave && <span className="new-game-badge">New</span>}</a>
-    <a href={`${root}?game=icons`} aria-current={active === 'azicon' ? 'page' : undefined}><GameIcon game="azicon"/>AzIcon</a>
+    <a href={href('azurdle')} aria-current={active === 'azurdle' ? 'page' : undefined}><GameIcon game="azurdle"/>Azurdle</a>
+    <a href={href('weave')} aria-current={active === 'weave' ? 'page' : undefined}><GameIcon game="weave"/>Cloud Weave{!playedWeave && <span className="new-game-badge">New</span>}</a>
+    <a href={href('azicon')} aria-current={active === 'azicon' ? 'page' : undefined}><GameIcon game="azicon"/>AzIcon</a>
   </nav>;
 }
 
@@ -151,8 +169,12 @@ export function Modal({ title, children, onClose, wide = false, actionLabel = 'O
   </dialog>;
 }
 
-export function GuessInput({ excluded, onGuess, onSkip, lastAttempt }: { excluded: string[]; onGuess: (id: string) => void; onSkip: () => void; lastAttempt: boolean }) {
-  const [query, setQuery] = useState('');
+export function GuessInput({ draftKey, excluded, onGuess, onSkip, lastAttempt }: { draftKey: string; excluded: string[]; onGuess: (id: string) => void; onSkip: () => void; lastAttempt: boolean }) {
+  const [query, setQuery] = useState(() => loadString(draftKey));
+  useLayoutEffect(() => {
+    if (query) save(draftKey, query);
+    else remove(draftKey);
+  }, [draftKey, query]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [error, setError] = useState('');
@@ -225,7 +247,7 @@ export function GuessInput({ excluded, onGuess, onSkip, lastAttempt }: { exclude
   return <form className={`guess-form ${expanded ? 'searching' : ''}`} style={{ '--suggestion-height': `${viewport.listHeight}px`, '--keyboard-space': `${expanded ? viewport.keyboardInset : 0}px` } as CSSProperties} onSubmit={(event) => { event.preventDefault(); submit(); }}>
     <label htmlFor="service-search" className="sr-only">Which Azure service is this?</label>
     <div className="guess-input-row">
-      <button type="button" className="portal-button skip-button" onClick={() => { setOpen(false); onSkip(); }} title={lastAttempt ? 'Skip the final attempt and reveal the answer' : 'Skip this attempt to unlock a clue'} aria-label={lastAttempt ? 'Skip and reveal answer' : 'Skip'}>Skip <span aria-hidden="true">›</span></button>
+      <button type="button" className="portal-button skip-button" onClick={() => { setOpen(false); setQuery(''); setActive(0); onSkip(); }} title={lastAttempt ? 'Skip the final attempt and reveal the answer' : 'Skip this attempt to unlock a clue'} aria-label={lastAttempt ? 'Skip and reveal answer' : 'Skip'}>Skip <span aria-hidden="true">›</span></button>
       <div className="autocomplete" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
         <div className="input-shell"><input id="service-search" ref={inputRef} role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls="service-options" aria-activedescendant={expanded && results[active] ? `option-${results[active].id}` : undefined} aria-describedby="search-hint" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" placeholder="Search Azure services…" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0); setError(''); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown}/></div>
         {expanded && <ul id="service-options" role="listbox" aria-label="Azure services" ref={listRef} className="suggestions">

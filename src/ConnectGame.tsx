@@ -1,5 +1,6 @@
-import { savePrefix, connectPlayedKey } from './connectStorage';
-import { useEffect, useState } from 'react';
+import { savePrefix, connectPlayedKey, readLayout } from './connectStorage';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { save } from './storage';
 import { shuffle, type DailyRecord } from './game';
 import { byId, displayName, type Service } from './catalog';
 import { GroupIcon, useGroupAnimation } from './grouping';
@@ -76,8 +77,9 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     try { return restoreChecks(board, localStorage.getItem(key)); } catch { return []; }
   });
   const { solved, matches, misses, won, finished, remaining } = score(board, checks);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [order, setOrder] = useState(() => shuffle(remaining));
+  const [layout] = useState(() => readLayout(key, remaining));
+  const [picked, setPicked] = useState(layout.picked);
+  const [order, setOrder] = useState(layout.order);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
   const [storageFailed, setStorageFailed] = useState(false);
@@ -93,7 +95,10 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
   const link = new URL(daily ? '?game=azconnect' : `?game=azconnect&board=${index + 1}`, location.href).href;
   const title = daily ? `AzConnect #${connectNumber(date)}` : `AzConnect practice #${index + 1}`;
   const result = `${title} · ${won ? 4 : solved.size}/4\n${matches.map(n => n === 4 ? '🔗' : `${n}/4`).join(' ')}`;
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!save(`layout:${key}`, { picked, order: order.filter(id => remaining.includes(id)) })) setStorageFailed(true);
+  }, [picked, order, checks, key]);
+  useLayoutEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(checks)); } catch { setStorageFailed(true); }
     // Store wins in the five existing distribution bins (zero through four misses).
     if (daily && finished) onRecord({ date, won, attempts: won ? misses + 1 : missLimit });

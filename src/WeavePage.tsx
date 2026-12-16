@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { byId, shortName } from './catalog';
 import { Chances, useWeavePlayed } from './components';
@@ -86,7 +86,7 @@ type RoundProps = {
 function WeaveRound({ daily, initial, onSave, markPlayed, newPractice }: RoundProps) {
   const [round, setRound] = useState(initial);
   const [storageFailed, setStorageFailed] = useState(false);
-  useEffect(() => { setStorageFailed(!onSave(round)); }, [round]);
+  useLayoutEffect(() => { setStorageFailed(!onSave(round)); }, [round]);
   const { index, selected, solved, misses, tiles } = round;
   const over = finished(round);
   const status = useRef<HTMLParagraphElement>(null);

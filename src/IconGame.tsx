@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Chances, ServiceIcon } from './components';
 import { byId, guessFeedback } from './catalog';
 import { isFinished, isWon, makeAttempt, MAX_ATTEMPTS, puzzleNumber, resultTiles, type DailyRecord } from './game';
@@ -38,7 +38,7 @@ export function IconGame({ date, practice, next, onRecord }: Props) {
   const text = `${title} ${won ? count : 'X'}/${MAX_ATTEMPTS}\n${tiles.map(tile => tile.emoji).join('')}`;
   const shareValue = `${text}\n${url.href}`;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(game)); }
     catch { setStorageFailed(true); }
     if (!practice && finished) onRecord({ date, won, attempts: count });

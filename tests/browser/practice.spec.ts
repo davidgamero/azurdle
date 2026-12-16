@@ -1,8 +1,62 @@
 import { test, expect, type Page } from '@playwright/test';
 import { byId, makePracticeCode, practiceFromCode, services } from '../../src/game';
+import { boards as weaveBoards } from '../../src/weave';
+import { iconRound } from '../../src/iconRound';
 
 const code = makePracticeCode('azure-key-vault', 'cafebabe');
+
+test('game tabs resume practice guesses, drafts, shuffled boards and selected tiles', async ({ page }) => {
+  const tab = (name: string) => page.getByRole('navigation', { name: 'Games' }).getByRole('link', { name });
+  await page.goto(`/?practice=${code}`);
+  const input = page.getByRole('combobox');
+  await input.fill('Functions');
+  await input.press('Enter');
+  await input.fill('key va');
+  await tab('Cloud Weave').click();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitem', { name: 'New practice' }).click();
+  const weaveLink = page.url();
+  const [first, second, third] = weaveBoards[Number(new URL(weaveLink).searchParams.get('board')) - 1];
+  const pick = async (ids: string[]) => {
+    for (const id of ids) await page.locator(`button[data-service="${id}"]`).click();
+    await page.getByRole('button', { name: /Check thread/ }).click();
+  };
+  await pick(first.ids);
+  await pick([...second.ids.slice(0, 3), third.ids[0]]);
+  await page.locator(`button[data-service="${third.ids[0]}"]`).click();
+  const shuffle = page.getByRole('button', { name: 'Shuffle' });
+  await shuffle.click();
+  await expect(shuffle).toBeEnabled();
+  const layout = () => page.locator('.weave-list button').evaluateAll(tiles => tiles.map(t => t.getAttribute('data-service')));
+  const order = await layout();
+  await tab('AzIcon').click();
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitem', { name: 'New practice' }).click();
+  const iconLink = page.url();
+  const icons = iconRound('2026-11-20', new URL(iconLink).searchParams.get('round'));
+  await page.locator('.icon-choice').nth(icons.choices.findIndex(s => s !== icons.answer)).click();
+  await tab('Azurdle').click();
+  await expect(page).toHaveURL(`/?practice=${code}`);
+  await expect(page.locator('.hint-guess')).toContainText('Functions');
+  await expect(input).toHaveValue('key va');
+  await tab('Cloud Weave').click();
+  await expect(page).toHaveURL(weaveLink);
+  await page.reload();
+  await expect(page.locator('.connection h2')).toHaveText(first.title);
+  await expect(page.locator('.chance-dots .available')).toHaveCount(3);
+  await expect(page.locator('.weave-list [aria-pressed=true]')).toHaveCount(3);
+  expect(await layout()).toEqual(order);
+  await tab('AzIcon').click();
+  await expect(page).toHaveURL(iconLink);
+  await expect(page.locator('.icon-history li')).toHaveCount(1);
+  await openMenu(page, 'Game');
+  await page.getByRole('menuitemradio', { name: 'Daily' }).click();
+  await tab('Azurdle').click();
+  await tab('AzIcon').click();
+  await expect(page).toHaveURL('/?game=icons');
+});
 async function openMenu(page: Page, name: string) {
+  await expect(page.getByRole('navigation', { name: 'Application menu' })).toBeVisible();
   const toggle = page.getByRole('button', { name: 'Open navigation' });
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
   await page.getByRole('menuitem', { name, exact: true }).click();

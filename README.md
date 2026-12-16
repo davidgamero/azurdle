@@ -9,7 +9,8 @@ How many Azure icons do you actually recognize?
 | [AzIcon](https://azurdle.cloud/?game=icons) | Know the name? Find its icon among 16 lookalikes. |
 
 Daily puzzles change at **00:00 UTC**. Each game saves its own progress and
-streak in your browser. No account needed.
+streak in your browser. Switch tabs to pick up where you left off, including
+practice rounds, selected tiles and unfinished guesses. No account needed.
 
 ## A few clues
 

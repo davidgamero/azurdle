@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { byId, catalog, guessFeedback } from './catalog';
 import { buildShareData, clueNames, clueText, createPracticePuzzle, dailyAnswer, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, resultTiles, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
 import { GuessInput, ServiceIcon, useWeavePlayed } from './components';
@@ -8,7 +8,7 @@ import { IconGame, IconHelp } from './IconGame';
 import { newIconCode, validIconCode } from './iconRound';
 
 import { Portal, useDailyRecords } from './Portal';
-import { load, save, STORAGE } from './storage';
+import { load, remove, save, STORAGE } from './storage';
 
 function savedPractice(): PracticePuzzle {
   try {
@@ -73,8 +73,9 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     resultRef.current?.focus({ preventScroll: true });
     resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [finished]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const saved = save(storageKey, game);
+    if (finished) remove(`draft:${storageKey}`);
     const savedLast = mode === 'practice' ? save('lastPracticeCode', practiceCode) : true;
     setStorageFailed(!saved || !savedLast);
     if (mode === 'daily' && isFinished(game)) onRecord({ date, won: isWon(game), attempts: game.attempts.length });
@@ -144,7 +145,7 @@ function GamePanel({ mode, date, practiceId, practiceCode, onNewPractice, onReco
     </section>
     {!finished && stage >= 2 && <p className="fine-print clue-note">Answer words are hidden to avoid spoilers.</p>}
     <div role="status" className="sr-only">{announcement}</div>
-    {!finished ? <GuessInput excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section ref={resultRef} tabIndex={-1} className="result-panel" aria-label="Game result">
+    {!finished ? <GuessInput draftKey={`draft:${storageKey}`} excluded={game.attempts.flatMap((attempt) => attempt.id ? [attempt.id] : [])} onGuess={attempt} onSkip={() => attempt(null)} lastAttempt={stage === MAX_ATTEMPTS - 1}/> : <section ref={resultRef} tabIndex={-1} className="result-panel" aria-label="Game result">
       <div className="answer"><p className="result-score">{won ? `Solved in ${game.attempts.length}/${MAX_ATTEMPTS}` : 'Out of guesses'}</p>{!won && <p className="answer-label">The answer was</p>}<div className="answer-icon"><ServiceIcon service={answer}/></div><h2>{answer.name}</h2><p className="answer-description">{answer.description}</p><a href={answer.url} target="_blank" rel="noreferrer">Learn more ↗</a></div>
       <div className="result-grid" role="group" aria-label="Shareable result grid">{resultTiles(game).map((tile, index) => <span key={index} className={`result-tile ${tile.state}`} role="img" aria-label={`${clueNames[index]}: ${tile.label}`}><span aria-hidden="true">{tile.emoji}</span></span>)}</div>
       <div className="game-actions result-actions"><button className="portal-button primary" onClick={shareResult} disabled={sharing} aria-busy={sharing}><svg className="share-icon" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 12V2m-4 4 4-4 4 4M5 8H3v9h14V8h-2"/></svg>{sharing ? 'Sharing…' : 'Share result'}</button><button className="portal-button" onClick={() => copyResult()}>Copy result</button><button className="portal-button next-game" onClick={onNewPractice}>{mode === 'daily' ? 'Try practice' : 'Play again'} <span aria-hidden="true">→</span></button></div>
