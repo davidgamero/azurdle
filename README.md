@@ -23,7 +23,7 @@ to share it with someone who has their own progress.
   the round; three completed themes automatically finish the fourth. The ten
   authored boards rotate every ten days. Practice lets you choose and replay
   any board, e.g. `?game=azconnect&board=3`.
-- [Guess the Icon](https://azurdle.cloud/?game=icons): find a named service
+- [AzIcon](https://azurdle.cloud/?game=icons): find a named service
   in a 4×4 grid of distinct icons. Five guesses; yellow indicates a shared
   category, red means none, and green marks the correct icon. Practice links
   use a grid seed, e.g. `?game=icons&round=i1-1234abcd`.

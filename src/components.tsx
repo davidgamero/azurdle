@@ -24,6 +24,14 @@ export function PortalIcon({ kind, size = 24 }: { kind: 'computer' | 'folder' | 
   </svg>;
 }
 
+export function GameIcon({ game }: { game: 'azurdle' | 'azconnect' | 'azicon' }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {game === 'azurdle' && <><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M8 8a2 2 0 1 1 3 1.7q-1 .5-1 1.5m0 2.5h.01"/></>}
+    {game === 'azconnect' && <><path d="M7 5h10M5 7v10m14-10v10M7 19h10"/>{[5,19].flatMap(x => [5,19].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6"/>))}</>}
+    {game === 'azicon' && <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>}
+  </svg>;
+}
+
 export function ServiceIcon({ service, mystery = false }: { service: Service; mystery?: boolean }) {
   return <img className="service-icon" src={iconUrl(service)} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
 }

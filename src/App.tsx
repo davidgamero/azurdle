@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { byId, catalog, categories, guessFeedback, playable, searchServices, services } from './catalog';
 import { buildShareData, clueNames, clueText, createPracticePuzzle, dailyAnswer, getStats, isFinished, isWon, makeAttempt, makePracticeCode, MAX_ATTEMPTS, practiceFromCode, practiceFromUrl, practiceUrl, puzzleNumber, readGame, readRecords, resultTiles, utcDate, type DailyRecord, type Game, type Mode, type PracticePuzzle } from './game';
-import { GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
+import { GameIcon, GuessInput, MenuBar, Modal, ServiceIcon, useMediaQuery } from './components';
 import { boards, connectNumber, connectRoute, dailyBoard } from './connect';
 import { ConnectGame, ConnectHelp } from './ConnectGame';
 import { IconGame, IconHelp } from './IconGame';
@@ -268,9 +268,9 @@ export default function App() {
     setDialog(null);
   }
   const dialogs: Record<Exclude<Dialog, null>, { title: string; body: ReactNode }> = {
-    welcome: icons ? { title: 'Welcome to Guess the Icon!', body: <IconHelp/> } : connect ? { title: 'Welcome to AzConnect!', body: <ConnectHelp/> } : { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> },
+    welcome: icons ? { title: 'Welcome to AzIcon!', body: <IconHelp/> } : connect ? { title: 'Welcome to AzConnect!', body: <ConnectHelp/> } : { title: 'Welcome to Azurdle!', body: <div className="welcome-body"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><p>{mode === 'practice' ? 'Guess this shared Azure service puzzle' : 'Guess the daily Azure service'}</p></div> },
     help: { title: 'How to play', body: icons ? <IconHelp/> : connect ? <ConnectHelp/> : <Help/> },
-    stats: { title: icons ? 'Guess the Icon statistics' : connect ? 'AzConnect statistics' : 'Statistics', body: <Statistics records={records} date={date} connect={connect}/> },
+    stats: { title: icons ? 'AzIcon statistics' : connect ? 'AzConnect statistics' : 'Statistics', body: <Statistics records={records} date={date} connect={connect}/> },
     directory: { title: 'Azure services', body: <Directory showIcons={dailyCompleted}/> },
     about: { title: 'About Azurdle', body: <>
       <div className="about-logo"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt=""/><h2>Azurdle</h2></div>
@@ -299,9 +299,9 @@ export default function App() {
     <main className={`game-panel ${connect ? 'connect-panel' : ''}`}>
       {!compactHeader && navigation}
       <nav className="game-tabs" aria-label="Games">
-        <a href={import.meta.env.BASE_URL} aria-current={!connect && !icons ? 'page' : undefined}>Azurdle</a>
-        <a href="?game=azconnect" aria-current={connect ? 'page' : undefined}>AzConnect</a>
-        <a href="?game=icons" aria-current={icons ? 'page' : undefined}>Guess the Icon</a>
+        <a href={import.meta.env.BASE_URL} aria-current={!connect && !icons ? 'page' : undefined}><GameIcon game="azurdle"/>Azurdle</a>
+        <a href="?game=azconnect" aria-current={connect ? 'page' : undefined}><GameIcon game="azconnect"/>AzConnect</a>
+        <a href="?game=icons" aria-current={icons ? 'page' : undefined}><GameIcon game="azicon"/>AzIcon</a>
       </nav>
       {icons ? <IconGame key={round ?? date} date={date} practice={round} next={newPractice} onRecord={record}/> :
         connect ? <ConnectGame key={board === null ? date : board} date={date} index={boardIndex} daily={board === null} openBoard={openBoard} next={newPractice} onRecord={record}/> :

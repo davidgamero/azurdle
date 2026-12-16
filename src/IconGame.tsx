@@ -7,7 +7,7 @@ import './iconGame.css';
 
 export function IconHelp() {
   return <>
-    <h2>Guess the Icon</h2>
+    <h2>AzIcon</h2>
     <p>Pick the icon for the named Azure service. You have five guesses. Each pick reveals its service name.</p>
     <p><strong>Green ✓</strong> is correct. <strong className="close-text">Yellow ≈</strong> means the service shares a category with the answer. <strong>Red ×</strong> means no matching categories.</p>
     <p>The daily grid changes at midnight UTC. In practice, use <strong>Copy link</strong> to send someone the same grid with their own guesses.</p>
@@ -34,7 +34,7 @@ export function IconGame({ date, practice, next, onRecord }: Props) {
   const tiles = resultTiles(game).slice(0, count);
   const url = new URL('?game=icons', location.href);
   if (practice) url.searchParams.set('round', practice);
-  const title = `Azurdle · Guess the Icon ${practice ? 'practice' : `#${puzzleNumber(date)}`}`;
+  const title = `AzIcon ${practice ? 'practice' : `#${puzzleNumber(date)}`}`;
   const text = `${title} ${won ? count : 'X'}/${MAX_ATTEMPTS}\n${tiles.map(tile => tile.emoji).join('')}`;
   const shareValue = `${text}\n${url.href}`;
 
@@ -75,7 +75,7 @@ export function IconGame({ date, practice, next, onRecord }: Props) {
 
   return <div className="game-content icon-game">
     <header className="game-heading">
-      <h1>Guess the Icon</h1>
+      <h1>AzIcon</h1>
       {!finished && <span className="attempt-counter">{MAX_ATTEMPTS - count} {count === MAX_ATTEMPTS - 1 ? 'guess' : 'guesses'} left</span>}
     </header>
     {practice && <div className="practice-sharing">

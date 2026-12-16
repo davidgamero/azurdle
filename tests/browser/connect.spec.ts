@@ -82,6 +82,6 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   await page.getByLabel('Practice board').selectOption('9');
   await expect(page).toHaveURL(/game=azconnect&board=10/);
   await expect(page.locator('.connect-tiles button')).toHaveCount(16);
-  await page.getByRole('link', { name: 'Guess the Icon' }).click();
+  await page.getByRole('link', { name: 'AzIcon' }).click();
   await expect(page.locator('.icon-choice')).toHaveCount(16);
 });
