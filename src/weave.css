@@ -3,6 +3,10 @@
 .weave-list[data-fade="out"] { animation: weave-out 170ms ease-in both; }
 .weave-list[data-fade="in"] { animation: weave-in 240ms ease-out both; }
 .weave .connect-result { font-size: 18px; font-weight: 600; }
+.weave .connection[data-color="0"] { --fill: #a8d8ff; }
+.weave .connection[data-color="1"] { --fill: #90dfd0; }
+.weave .connection[data-color="2"] { --fill: #ffd18b; }
+.weave .connection[data-color="3"] { --fill: #c8b8f6; }
 .weave .connect-controls { max-width: 580px; margin: 0 auto; }
 @media (max-width: 360px) {
   .weave .connect-buttons button { font-size: 13px; }
