@@ -286,12 +286,13 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect-tiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; container-type: inline-size; max-width: 580px; margin: auto; }
 .connect-tiles > [data-service] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; aspect-ratio: 1; min-height: 0; padding: 5px; background: white; border: 1px solid #bacada; border-radius: 5px; color: #253648; font-size: 13px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
 .connect-tiles .service-icon, .connect-monogram { width: 8cqw; height: 8cqw; object-fit: contain; flex: none; }
-.connect-monogram { display: grid; place-items: center; background: #005a9e; border-radius: 25%; color: white; font-size: 2cqw; }
+.connect-tiles .service-icon { background: white; border-radius: 15%; box-shadow: 0 0 0 clamp(2px, .8cqw, 5px) white; margin-bottom: .8cqw; }
+.connect-monogram { display: grid; place-items: center; background: #005a9e; border-radius: 25%; color: white; font-size: max(9px, 2cqw); }
 .connect-short { display: none; }
 @container (max-width: 510px) {
-  .connect-tiles > [data-service] { font-size: clamp(10px, 2.9cqw, 12px); padding: 2px; gap: 3px; line-height: 1.1; }
+  .connect-tiles > [data-service] { font-size: clamp(12px, 3.4cqw, 13px); padding: 2px; gap: 3px; line-height: 1.1; }
   .connect-tiles .service-icon, .connect-monogram { width: 7.5cqw; height: 7.5cqw; }
-  .connect-monogram { font-size: 1.85cqw; }
+  .connect-monogram { width: max(26px, 7.5cqw); }
   .connect-name { display: none; }
   .connect-short { display: block; }
 }
@@ -309,7 +310,6 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connection[data-color="3"] { --fill: #f79dbb; --ink: #842349; }
 .connection h2 { margin: 0 0 5px; font-size: 16px; }
 .connection-services > [data-service] { position: relative; z-index: 2; background: var(--fill); border-color: var(--fill); color: #102536; }
-.connection-services .service-icon { filter: drop-shadow(0 1px 2px #fff9); }
 .connection summary { cursor: pointer; font-size: 12px; padding-top: 4px; }
 .connection p { margin: 6px 0 0; }
 .connect-result { text-align: center; }
@@ -317,4 +317,8 @@ svg { vertical-align: middle; flex-shrink: 0; }
   .connect { padding: 16px 10px; }
   .connect-tiles { gap: 4px; }
   .connect-buttons button { padding: 7px; }
+}
+@media (max-width: 360px) {
+  .connect-panel { width: calc(100% - 8px); }
+  .connect { padding-inline: 5px; }
 }

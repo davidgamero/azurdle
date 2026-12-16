@@ -21,9 +21,27 @@ const compactLabels: Record<string, string> = {
   'azure-resource-manager-templates': 'ARM templates',
   'azure-web-application-firewall': 'Web App Firewall',
   'azure-database-migration-service': 'Database Migration',
+  'azure-database-for-postgresql': 'PostgreSQL',
+  'azure-document-intelligence-in-foundry-tools': 'Document AI',
+  'azure-ai-immersive-reader': 'Immersive Reader',
+  'azure-multicloud-interconnect': 'Multi-cloud Link',
   'defender-external-attack-surface-management': 'Defender EASM',
-  'github-advanced-security-for-azure-devops': 'GitHub Security for DevOps',
+  'github-advanced-security': 'GitHub Adv. Security',
+  'github-advanced-security-for-azure-devops': 'GHAS for DevOps',
   'virtual-machine-scale-sets': 'VM Scale Sets',
+};
+
+// Prefer meaningful word breaks over orphaned letters on narrow phones.
+const breaks: Record<string, string> = {
+  Application: 'Appli\u00adcation', Attestation: 'Attes\u00adtation', Blueprints: 'Blue\u00adprints',
+  Cassandra: 'Cas\u00adsandra', Communication: 'Communi\u00adcation', Computer: 'Com\u00adputer',
+  Databricks: 'Data\u00adbricks', Dedicated: 'Dedi\u00adcated', Document: 'Docu\u00adment',
+  DocumentDB: 'Docu\u00admentDB', Embedded: 'Em\u00adbedded', Enterprise: 'Enter\u00adprise',
+  ExpressRoute: 'Express\u00adRoute', HDInsight: 'HD\u00adInsight', Immersive: 'Immer\u00adsive',
+  Language: 'Lan\u00adguage', Management: 'Manage\u00adment', Notification: 'Notifi\u00adcation',
+  OpenShift: 'Open\u00adShift', Operations: 'Oper\u00adations', Playwright: 'Play\u00adwright',
+  PostgreSQL: 'Postgre\u00adSQL', Protection: 'Pro\u00adtection', Resiliency: 'Resil\u00adiency',
+  templates: 'tem\u00adplates', Translator: 'Trans\u00adlator',
 };
 
 function TileContent({ service }: { service: Service }) {
@@ -33,7 +51,7 @@ function TileContent({ service }: { service: Service }) {
   const initials = label.split(/\s+/).filter(word => word !== 'for').map(word => word[0]).join('').toUpperCase();
   return <>
     {service.playable ? <ServiceIcon service={service}/> : <span className="connect-monogram" aria-hidden="true">{initials}</span>}
-    <span className="connect-name">{name}</span><span className="connect-short">{label}</span>
+    <span className="connect-name">{name}</span><span className="connect-short">{label.split(' ').map(word => breaks[word] ?? word).join(' ')}</span>
   </>;
 }
 
