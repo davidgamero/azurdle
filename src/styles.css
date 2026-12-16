@@ -279,8 +279,18 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect .game-heading { margin-bottom: 10px; }
 .connect-toast:not(:empty) { position: fixed; z-index: 30; top: 16vh; left: 50%; transform: translateX(-50%); padding: 12px 20px; color: white; background: #172635; font-weight: 600; border-radius: 6px; box-shadow: 0 4px 16px #17263533; pointer-events: none; text-align: center; }
 .connect [data-service] { transform-origin: top left; }
-.connect-tiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; }
-.connect-tiles button { background: white; border: 1px solid #bacada; border-radius: 4px; min-height: 65px; padding: 9px; color: #253648; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.connect-tiles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; container-type: inline-size; max-width: 580px; margin: auto; }
+.connect-tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; aspect-ratio: 1; min-height: 0; padding: 5px; background: white; border: 1px solid #bacada; border-radius: 5px; color: #253648; font-size: 13px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.connect-tiles .service-icon, .connect-monogram { width: 8cqw; height: 8cqw; object-fit: contain; flex: none; }
+.connect-monogram { display: grid; place-items: center; background: #005a9e; border-radius: 25%; color: white; font-size: 2cqw; }
+.connect-short { display: none; }
+@container (max-width: 510px) {
+  .connect-tiles button { font-size: clamp(10px, 2.9cqw, 12px); padding: 2px; gap: 3px; line-height: 1.1; }
+  .connect-tiles .service-icon, .connect-monogram { width: 7.5cqw; height: 7.5cqw; }
+  .connect-monogram { font-size: 1.85cqw; }
+  .connect-name { display: none; }
+  .connect-short { display: block; }
+}
 .connect-tiles button:enabled:hover { border-color: var(--blue); }
 .connect-tiles button[aria-pressed=true] { background: #e2f2ff; color: #004578; border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 .connect-tiles button:disabled, .connect .portal-button:disabled { cursor: default; opacity: .65; }
@@ -301,9 +311,8 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect-result { text-align: center; }
 @media (max-width: 610px) {
   .connect { padding: 16px 10px; }
-  .connect-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+  .connect-tiles { gap: 4px; }
   .connection-services { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px; font-size: 12px; }
   .connection-services span { padding: 2px; }
-  .connect-tiles button { min-height: 46px; padding: 6px; font-size: 12px; }
   .connect-buttons button { padding: 7px; }
 }

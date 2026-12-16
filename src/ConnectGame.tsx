@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DailyRecord } from './game';
-import { byId, displayName } from './catalog';
+import { byId, displayName, type Service } from './catalog';
+import { ServiceIcon } from './components';
 import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from './connect';
 
 export function ConnectHelp() {
@@ -9,6 +10,30 @@ export function ConnectHelp() {
     <p>Select four Azure services that share a common purpose and press Check. Solve the groups in any order. Each correct set reveals its theme and an explanation.</p>
     <p>“One away” means three picks belong together. Swap one service and try again. Three solved groups complete the last one automatically. Five misses reveal the solution.</p>
     <p>Daily boards rotate at 00:00 UTC. Practice lets you choose any board without affecting your streak.</p>
+  </>;
+}
+
+// Keep the full product name available to assistive technology on small tiles.
+const compactLabels: Record<string, string> = {
+  'azure-managed-instance-for-apache-cassandra': 'Managed Cassandra',
+  'azure-infrastructure-resiliency-manager': 'Resiliency Manager',
+  'azure-kubernetes-service-aks': 'AKS',
+  'azure-resource-manager-templates': 'ARM templates',
+  'azure-web-application-firewall': 'Web App Firewall',
+  'azure-database-migration-service': 'Database Migration',
+  'defender-external-attack-surface-management': 'Defender EASM',
+  'github-advanced-security-for-azure-devops': 'GitHub Security for DevOps',
+  'virtual-machine-scale-sets': 'VM Scale Sets',
+};
+
+function TileContent({ service }: { service: Service }) {
+  const name = displayName(service);
+  const label = compactLabels[service.id] ?? name.replace(/^Microsoft (Azure )?/, '')
+    .replace(/ in Foundry (Models|Tools)$/, '').replace(/ \(formerly Azure AD\)$/, '');
+  const initials = label.split(/\s+/).filter(word => word !== 'for').map(word => word[0]).join('').toUpperCase();
+  return <>
+    {service.playable ? <ServiceIcon service={service}/> : <span className="connect-monogram" aria-hidden="true">{initials}</span>}
+    <span className="connect-name">{name}</span><span className="connect-short">{label}</span>
   </>;
 }
 
@@ -146,9 +171,10 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
       <div className="connect-tiles" role="group" aria-label="Unconnected Azure services">
         {order.filter(id => remaining.includes(id)).map(id => {
           const selected = picked.includes(id);
-          return <button key={id} data-service={id} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {
+          const service = byId.get(id)!;
+          return <button key={id} data-service={id} aria-label={displayName(service)} title={service.name} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {
             setPicked(selected ? picked.filter(value => value !== id) : [...picked, id]); setNotice(''); setToast('');
-          }}>{displayName(byId.get(id)!)}</button>;
+          }}><TileContent service={service}/></button>;
         })}
       </div>
     </>}

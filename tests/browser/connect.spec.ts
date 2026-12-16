@@ -2,6 +2,26 @@ import { test, expect } from '@playwright/test';
 import { boards } from '../../src/connect';
 import { byId, displayName } from '../../src/catalog';
 
+test('every practice board starts with four rows of four square service tiles', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/?game=azconnect&board=1');
+  await page.getByRole('button', { name: "Let's do it" }).click();
+  for (const [index, board] of boards.entries()) {
+    await page.getByLabel('Practice board').selectOption(String(index));
+    const tiles = page.locator('.connect-tiles button');
+    const withIcons = board.flatMap(group => group.serviceIds).filter(id => byId.get(id)!.playable);
+    await expect(tiles.locator('img')).toHaveCount(withIcons.length);
+    await expect(tiles.locator('.connect-monogram')).toHaveCount(16 - withIcons.length);
+    const layout = await tiles.evaluateAll(nodes => nodes.map(n => {
+      const { x, y, width, height } = n.getBoundingClientRect();
+      return { x, y, square: Math.abs(width - height) < 1, overflow: n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1, name: n.getAttribute('aria-label') };
+    }));
+    expect(new Set(layout.map(t => t.x)).size).toBe(4);
+    expect(new Set(layout.map(t => t.y)).size).toBe(4);
+    expect(layout.filter(t => !t.square || t.overflow)).toEqual([]);
+  }
+});
+
 test('AzConnect tab, feedback, daily win, persistence, stats and practice boards', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
   await page.goto('/');
