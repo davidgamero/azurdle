@@ -1,0 +1,38 @@
+[
+  [
+    { "title": "Parts of a building: door, wall, windows, vault", "ids": ["azure-front-door", "azure-firewall", "windows-server", "azure-key-vault"] },
+    { "title": "Azure DevOps: plan, code, test, deliver", "ids": ["azure-boards", "azure-repos", "azure-test-plans", "azure-pipelines"] },
+    { "title": "SQL as a separate word", "ids": ["azure-sql", "azure-sql-database", "azure-sql-managed-instance", "sql-server-on-azure-virtual-machines"] },
+    { "title": "Print shop hidden words: art, print, pen, ink", "ids": ["artifact-signing", "azure-blueprints", "azure-open-datasets", "azure-private-link"] }
+  ],
+  [
+    { "title": "Plumbing and waterways: lake, stream, fluid, pipes", "ids": ["azure-data-lake-storage", "azure-stream-analytics", "azure-fluid-relay", "azure-pipelines"] },
+    { "title": "Someone on the job: watcher, advisor, explorer, agent", "ids": ["azure-network-watcher", "azure-advisor", "azure-data-explorer", "azure-sre-agent"] },
+    { "title": "Hub or Hubs at the end", "ids": ["azure-stack-hub", "event-hubs", "notification-hubs", "azure-iot-hub"] },
+    { "title": "A gateway or a gatekeeper: Gateway or Firewall", "ids": ["azure-application-gateway", "azure-nat-gateway", "azure-vpn-gateway", "azure-web-application-firewall"] }
+  ],
+  [
+    { "title": "Hidden animals: bat, cat, ant, ox", "ids": ["batch", "azure-catalyst", "azure-quantum", "azure-data-box"] },
+    { "title": "Paint chips hidden inside: blue, red, tan, red", "ids": ["azure-blueprints", "azure-managed-redis", "azure-container-instances", "azure-red-hat-openshift"] },
+    { "title": "Same letter at both ends", "ids": ["azure-enclave", "azure-local", "azure-route-server", "service-bus"] },
+    { "title": "Plural Services, not Service", "ids": ["azure-analysis-services", "cloud-services", "azure-lab-services", "azure-health-data-services"] }
+  ],
+  [
+    { "title": "Look up: cloud, cosmos, horizon, planet", "ids": ["cloud-services", "azure-cosmos-db", "azure-horizondb", "microsoft-planetary-computer-pro"] },
+    { "title": "Double letters: ee, ss, ff, pp", "ids": ["azure-compute-fleet", "azure-expressroute", "azure-traffic-manager", "app-configuration"] },
+    { "title": "Starts with three capitals as a word", "ids": ["api-management", "azure-dns", "azure-sre-agent", "azure-vpn-gateway"] },
+    { "title": "Storage account data services: objects, shares, messages, rows", "ids": ["azure-blob-storage", "azure-files", "queue-storage", "table-storage"] }
+  ],
+  [
+    { "title": "Transit map: bus, route, traffic, fleet", "ids": ["service-bus", "azure-route-server", "azure-traffic-manager", "azure-compute-fleet"] },
+    { "title": "Five letters, no spaces", "ids": ["azure-files", "azure-linux", "batch", "azure-repos"] },
+    { "title": "Apps gets the last word", "ids": ["azure-container-apps", "logic-apps", "azure-spring-apps", "static-web-apps"] },
+    { "title": "Hidden numbers: neTWOrk or conTENt", "ids": ["azure-network-watcher", "azure-virtual-network", "azure-network-function-manager", "content-safety-in-foundry-control-plane"] }
+  ],
+  [
+    { "title": "Repeated initials in adjacent words", "ids": ["azure-signalr-service", "ai-anomaly-detector", "microsoft-entra-external-id", "microsoft-azure-attestation"] },
+    { "title": "Math class: arc, sphere, functions, grid", "ids": ["azure-arc", "azure-sphere", "azure-functions", "event-grid"] },
+    { "title": "Vehicles in disguise: van, bus, plane, plane", "ids": ["github-advanced-security", "service-bus", "foundry-control-plane", "microsoft-planetary-computer-pro"] },
+    { "title": "Studio or Labs in the name", "ids": ["visual-studio", "visual-studio-code", "azure-chaos-studio", "azure-devtest-labs"] }
+  ]
+]

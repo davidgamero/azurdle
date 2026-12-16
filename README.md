@@ -7,9 +7,10 @@ How many Azure icons do you actually recognize?
 | [Azurdle](https://azurdle.cloud/) | See the icon. Name the service in five guesses. |
 | [AzConnect](https://azurdle.cloud/?game=azconnect) | Sort 16 services into four hidden groups. Figure out what they have in common. |
 | [AzIcon](https://azurdle.cloud/?game=icons) | Know the name? Find its icon among 16 lookalikes. |
+| [Cloud Weave](https://azurdle.cloud/weave/) | Find four links between service names. Spelling counts. |
 
-Each game has a daily puzzle and its own streak. New puzzles arrive at **00:00 UTC**.
-Progress stays in your browser. No account needed.
+Daily puzzles change at **00:00 UTC**. No account needed. Azurdle, AzConnect,
+and AzIcon save progress and streaks in your browser.
 
 ## A few clues
 
@@ -26,9 +27,14 @@ connect** for the details. Five misses end the round. The daily rotation has
 icon games, 🟩 means correct, 🟨 means a shared category, and 🟥 means no overlap.
 For example, Functions and Container Apps both count as Compute and Containers.
 
+**Cloud Weave** by Scott Hanselman: Pick four names and **Check thread**.
+Think about what the services do, but also look for hidden words, initials,
+and patterns. Four distinct mistakes reveal the answers. Six boards rotate
+daily. **Random board** starts practice. Reloading clears your round.
+
 ## Challenge a friend
 
-Choose **Game → Practice**, then **Copy link**. Your friend gets the same
+In Azurdle, AzConnect, or AzIcon, choose **Game → Practice**, then **Copy link**. Your friend gets the same
 puzzle with a fresh start. Practice doesn’t touch your daily streak.
 
 Finished the daily? **Share result** keeps the answer secret:
@@ -65,7 +71,7 @@ and deploys `main` to GitHub Pages.
 
 ## Add a puzzle or game
 
-All three games use [the same catalog](src/catalog.ts): 200 products, 21
+All four games use [the same catalog](src/catalog.ts): 200 products, 21
 categories, and 180 services with matched icons.
 
 ```ts
@@ -84,6 +90,9 @@ const matches = searchServices('AKS');
   Append boards in [connect.ts](src/connect.ts) to preserve practice links.
   Tests catch repeated groups, missing IDs, and alternate solutions made from
   published groups. Play the board to check for other convincing answers.
+- **New Cloud Weave board:** Add four groups to [weave.json](src/data/weave.json)
+  and matching rules to [weave.test.ts](tests/weave.test.ts). Each rule is
+  tested against all 16 names, including the decoys.
 - **Refresh services:** `npm run catalog:refresh` imports the
   [Azure product directory](https://azure.microsoft.com/en-us/products/).
   Use `-- --cached` to reuse downloads. Review [aliases and icon mappings](scripts/icon-mapping.json)
