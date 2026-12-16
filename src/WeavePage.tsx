@@ -34,6 +34,10 @@ function WeavePage() {
   const groups = boards[index];
   const revealed = [...solved, ...groups.map((_, i) => i).filter(i => over && !solved.includes(i))];
   const { panel, capture } = useGroupAnimation(solved.length);
+  const [fade, setFade] = useState<'out' | 'in' | null>(null);
+  function rearrange() {
+    setRound({ ...round, tiles: shuffle(tiles, true) });
+  }
   const [toast, setToast] = useState('');
   useEffect(() => {
     if (!toast) return;
@@ -72,7 +76,14 @@ function WeavePage() {
             <div key={id} data-service={id}><WeaveService id={id}/></div>)}</div>
         </section>)}
         {!over && <>
-          <div className="weave-list connect-tiles" role="group" aria-label="Available services">
+          <div className="weave-list connect-tiles" role="group" aria-label="Available services"
+            data-fade={fade ?? undefined} inert={!!fade} onAnimationEnd={event => {
+              if (event.target !== event.currentTarget) return;
+              if (fade === 'out') {
+                rearrange();
+                setFade('in');
+              } else setFade(null);
+            }}>
             {tiles.map(id => {
               const name = shortName(byId.get(id)!);
               return <button key={id} data-service={id} data-long={name.length > 22} aria-label={name} aria-pressed={selected.includes(id)}
@@ -82,14 +93,18 @@ function WeavePage() {
             })}
           </div>
           <div className="connect-controls"><div className="connect-buttons">
-            <button className="portal-button" onClick={() => setRound({ ...round, tiles: shuffle(tiles) })}>Shuffle</button>
-            <button className="portal-button" disabled={!selected.length} onClick={() => { setToast(''); setRound({ ...round, selected: [], message: 'Selection cleared.' }); }}>Clear</button>
-            <button className="portal-button primary" disabled={selected.length !== 4} onClick={submit}>Check thread ({selected.length}/4)</button>
+            <button className="portal-button" aria-disabled={!!fade} onClick={() => {
+              if (fade) return;
+              if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) rearrange();
+              else setFade('out');
+            }}>Shuffle</button>
+            <button className="portal-button" disabled={!!fade || !selected.length} onClick={() => { setToast(''); setRound({ ...round, selected: [], message: 'Selection cleared.' }); }}>Clear</button>
+            <button className="portal-button primary" disabled={!!fade || selected.length !== 4} onClick={submit}>Check thread ({selected.length}/4)</button>
           </div></div>
         </>}
         <div className="weave-modes">
-          {practice && <button className="portal-button" onClick={() => { setToast(''); setPractice(null); panel.current?.scrollIntoView(); }}>Back to daily</button>}
-          <button className="portal-button" onClick={() => {
+          {practice && <button className="portal-button" disabled={!!fade} onClick={() => { setToast(''); setPractice(null); panel.current?.scrollIntoView(); }}>Back to daily</button>}
+          <button className="portal-button" disabled={!!fade} onClick={() => {
             setToast(''); setPractice(start(anotherIndex(index))); panel.current?.scrollIntoView();
           }}>Random board</button>
         </div>

@@ -11,10 +11,11 @@ export type DailyRecord = { date: string; won: boolean; attempts: number };
 export const MAX_ATTEMPTS = 5;
 export const EPOCH = Date.UTC(2026, 10, 20);
 export const DAY = 86_400_000;
-export function shuffle(ids: string[]) {
+export function shuffle(ids: string[], moveEveryTile = false) {
   const result = [...ids];
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    // Excluding i gives a single cycle (Sattolo's algorithm): no tile stays put.
+    const j = Math.floor(Math.random() * (moveEveryTile ? i : i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;

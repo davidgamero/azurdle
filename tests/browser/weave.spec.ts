@@ -2,6 +2,33 @@ import { expect, test } from '@playwright/test';
 import { byId, shortName } from '../../src/catalog';
 import { boards } from '../../src/weave';
 
+test('shuffle moves every unsolved tile between fades and preserves selections', async ({ page }) => {
+  await page.goto('/weave/');
+  const grid = page.locator('.weave-list');
+  const tiles = grid.getByRole('button');
+  const order = () => tiles.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-service')));
+  await expect(tiles).toHaveCount(16);
+  await tiles.first().click();
+  const before = await order();
+  await grid.evaluate(node => {
+    node.addEventListener('animationend', () => {
+      node.dataset.fades = (node.dataset.fades ?? '') + getComputedStyle(node).opacity;
+    });
+  });
+  const shuffle = page.getByRole('button', { name: 'Shuffle' });
+  await shuffle.click();
+  await expect(grid).toHaveAttribute('data-fades', '01');
+  await expect(shuffle).toBeEnabled();
+  const after = await order();
+  expect([...after].sort()).toEqual([...before].sort());
+  expect(after.every((id, i) => id !== before[i])).toBe(true);
+  await expect(grid.locator('[aria-pressed=true]')).toHaveAttribute('data-service', before[0]!);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await shuffle.click();
+  await expect(grid).not.toHaveAttribute('data-fade', /.+/);
+  expect(await order()).not.toEqual(after);
+});
+
 test('all six Cloud Weave boards show four columns, loaded icons and complete wordplay labels', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 700 });
   for (let i = 0; i < boards.length; i++) {

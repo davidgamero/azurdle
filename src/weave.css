@@ -1,4 +1,8 @@
 .weave-home { text-decoration: none; }
+@keyframes weave-out { to { opacity: 0; } }
+@keyframes weave-in { from { opacity: 0; } }
+.weave-list[data-fade="out"] { animation: weave-out 170ms ease-in both; }
+.weave-list[data-fade="in"] { animation: weave-in 240ms ease-out both; }
 .weave-mode { color: #d7e7f6; font-size: 13px; white-space: nowrap; }
 .weave .connect-result { font-size: 18px; font-weight: 600; }
 .weave .connect-controls { max-width: 580px; margin: 0 auto; }
