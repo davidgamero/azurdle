@@ -106,8 +106,9 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
         const to = item.getBoundingClientRect();
         const x = from.left - to.left + (from.width - to.width) / 2;
         const y = from.top - to.top + (from.height - to.height) / 2;
+        const scale = Math.min(1, from.width / to.width, from.height / to.height);
         item.animate([
-          { transform: `translate(${x}px, ${y}px)` },
+          { transform: `translate(${x}px, ${y}px) scale(${scale})` },
           { transform: 'none' },
         ], { duration: 440, easing: 'cubic-bezier(.2,.75,.25,1)' });
       }

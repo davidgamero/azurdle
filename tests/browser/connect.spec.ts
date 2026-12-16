@@ -57,6 +57,7 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   await pick(board[2].serviceIds);
   await expect(page.locator('.connection')).toHaveCount(4);
   await expect(solvedTiles.locator('img')).toHaveCount(16);
+  await solvedTiles.evaluateAll(tiles => Promise.all(tiles.flatMap(tile => tile.getAnimations().map(animation => animation.finished))));
   const rows = await page.locator('.connection').evaluateAll(groups => groups.map(group => ({
     color: getComputedStyle(group).backgroundColor, width: group.clientWidth,
     entries: group.querySelectorAll('[data-service]').length, overflow: group.scrollWidth > group.clientWidth,
