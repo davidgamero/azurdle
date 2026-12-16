@@ -3,6 +3,59 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { buildShareData, byId, clueNames, clueText, createPracticePuzzle, dailyAnswer, EPOCH, DAY, getStats, guessFeedback, isFinished, isWon, makeAttempt, makePracticeCode, playable, practiceFromCode, practiceFromUrl, practiceUrl, readGame, readRecords, resultTiles, searchServices, services, shareText, utcDate } from '../src/game';
 import pool from '../src/data/daily-pool.json' with { type: 'json' };
+import { boards, canCheck, dailyBoard, restoreChecks, score, type Check } from '../src/connect';
+import { iconKey, iconUrl } from '../src/catalog';
+import { iconRound } from '../src/iconRound';
+
+test('each daily AzConnect board has four distinct, solvable themes', () => {
+  const groups = new Set<string>();
+  const days = new Set<number>();
+  for (const [index, board] of boards.entries()) {
+    days.add(dailyBoard(utcDate(new Date(EPOCH + index * DAY))));
+    assert.equal(board.length, 4);
+    assert.equal(new Set(board.map(g => g.label)).size, 4);
+    assert.equal(new Set(board.flatMap(g => g.serviceIds)).size, 16);
+    for (const group of board) {
+      assert.ok(group.label && group.explanation);
+      assert.equal(group.serviceIds.length, 4);
+      for (const id of group.serviceIds) assert.ok(byId.has(id), id);
+      const key = [...group.serviceIds].sort().join(',');
+      assert.ok(!groups.has(key), group.label);
+      groups.add(key);
+    }
+    const checks = board.slice(0, 3).map((g, theme) => ({ theme, ids: g.serviceIds }));
+    assert.ok(score(board, restoreChecks(board, JSON.stringify(checks))).won);
+    assert.ok(!canCheck(board, checks, {theme: 3, ids: board[3].serviceIds}));
+  }
+  assert.equal(days.size, boards.length);
+});
+
+test('AzConnect counts matches, rejects repeated checks and stops at five misses', () => {
+  const board = boards[0];
+  const checks: Check[] = [];
+  for (const id of board.slice(1).flatMap(g => g.serviceIds).slice(0, 5)) {
+    const ids = [...board[0].serviceIds.slice(0, 3), id];
+    assert.ok(canCheck(board, checks, { theme: 0, ids }));
+    checks.push({ theme: 0, ids });
+    assert.ok(!canCheck(board, checks, { theme: 0, ids: [...ids].reverse() }));
+  }
+  const outcome = score(board, checks);
+  assert.deepEqual(outcome.matches, [3,3,3,3,3]);
+  assert.ok(outcome.finished && !outcome.won);
+  assert.deepEqual(restoreChecks(board, JSON.stringify([...checks, checks[0]])), []);
+});
+
+test('icon grids have 16 distinct assets, include the answer, and resolve under subpaths', () => {
+  const answers = new Set<string>();
+  for (let day = 0; day < pool.length; day++) {
+    const { choices, answer } = iconRound(utcDate(new Date(EPOCH + DAY * day)), null);
+    assert.equal(new Set(choices.map(iconKey)).size, 16);
+    assert.ok(choices.includes(answer));
+    assert.equal(iconUrl(answer, '/games'), `/games/${answer.icon}`);
+    answers.add(answer.id);
+  }
+  assert.deepEqual(answers, new Set(pool));
+});
 
 const dailyShare = { mode: 'daily' as const, date: '2026-11-20' };
 

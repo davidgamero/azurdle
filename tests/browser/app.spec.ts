@@ -211,7 +211,8 @@ test('short screens keep primary actions and navigation accessible', async ({ pa
   await expect(source).toBeVisible();
   await expect(source).toHaveAttribute('href', 'https://github.com/davidgamero/azurdle');
   await expect(source).toHaveAttribute('target', '_blank');
-  await expect(page.locator('.game-panel').getByRole('navigation')).toHaveCount(0);
+  await expect(page.locator('.game-panel').getByRole('navigation', { name: 'Application menu' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Games' })).toBeVisible();
   await openMenu(page, 'Game');
   await page.getByRole('menuitemradio', { name: 'Practice', exact: true }).click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();

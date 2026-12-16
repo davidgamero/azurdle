@@ -1,0 +1,112 @@
+[
+  [
+    {
+      "label": "Share, discover or govern datasets",
+      "explanation": "Data Share distributes datasets, Open Datasets provides public data, Data Catalog helps people find it, and Purview supports discovery and governance.",
+      "serviceIds": ["azure-data-share", "azure-open-datasets", "data-catalog", "microsoft-purview"]
+    },
+    {
+      "label": "NoSQL databases and caches",
+      "explanation": "Cosmos DB and DocumentDB can store documents, Cassandra organizes wide rows, and Redis keeps keyed data in memory.",
+      "serviceIds": ["azure-cosmos-db", "azure-managed-redis", "azure-documentdb", "azure-managed-instance-for-apache-cassandra"]
+    },
+    {
+      "label": "File systems and block storage",
+      "explanation": "Azure Files and NetApp Files provide shared directories, Lustre supports parallel file access, and Disk Storage supplies block devices for VMs.",
+      "serviceIds": ["azure-files", "azure-managed-lustre", "azure-netapp-files", "azure-disk-storage"]
+    },
+    {
+      "label": "Large-scale analytics engines",
+      "explanation": "HDInsight hosts open-source clusters. Data Lake Analytics runs data processing jobs, and Synapse and Databricks run distributed analytics over large datasets.",
+      "serviceIds": ["hdinsight", "azure-synapse-analytics", "data-lake-analytics", "azure-databricks"]
+    }
+  ],
+  [
+    {
+      "label": "Extract insights from images, scans or video",
+      "explanation": "Vision describes images, Custom Vision learns your own visual categories, Document Intelligence extracts fields from forms, and Video Indexer identifies content in recordings.",
+      "serviceIds": ["azure-ai-video-indexer", "azure-vision-in-foundry-tools", "azure-document-intelligence-in-foundry-tools", "azure-ai-custom-vision"]
+    },
+    {
+      "label": "Speech, text analysis, translation and reading",
+      "explanation": "Speech converts between voice and text, Translator changes languages, Language analyzes text, and Immersive Reader helps people read and understand it.",
+      "serviceIds": ["azure-ai-immersive-reader", "azure-speech-in-foundry-tools", "azure-language-in-foundry-tools", "azure-translator-in-foundry-tools"]
+    },
+    {
+      "label": "Generative models and AI agent development",
+      "explanation": "Phi and OpenAI offer model families. Foundry Models lets developers compare models, and Foundry Agent Service connects models to tools to carry out tasks.",
+      "serviceIds": ["phi-open-models", "azure-openai-in-foundry-models", "foundry-models", "foundry-agent-service"]
+    },
+    {
+      "label": "Build and run software tests",
+      "explanation": "Test Plans organizes manual tests. Playwright Testing runs browser tests, App Testing supports performance and browser checks, and DevTest Labs provides test environments.",
+      "serviceIds": ["azure-test-plans", "microsoft-playwright-testing", "azure-app-testing", "azure-devtest-labs"]
+    }
+  ],
+  [
+    {
+      "label": "GitHub developer products",
+      "explanation": "GitHub Enterprise hosts projects, Copilot assists developers, and the two Advanced Security offerings cover code in GitHub and Azure DevOps.",
+      "serviceIds": ["github-enterprise", "github-copilot", "github-advanced-security", "github-advanced-security-for-azure-devops"]
+    },
+    {
+      "label": "Name resolution, routing and network access",
+      "explanation": "DNS hosts domain records, Route Server exchanges routes, NAT Gateway provides outbound connectivity, and Bastion offers managed remote access to virtual machines.",
+      "serviceIds": ["azure-dns", "azure-route-server", "azure-nat-gateway", "azure-bastion"]
+    },
+    {
+      "label": "Cryptographic keys, signing and attestation",
+      "explanation": "Key Vault and Cloud HSM protect keys. Artifact Signing signs software, and Attestation verifies evidence about the environment running it.",
+      "serviceIds": ["artifact-signing", "azure-cloud-hsm", "microsoft-azure-attestation", "azure-key-vault"]
+    },
+    {
+      "label": "Security posture and threat investigation",
+      "explanation": "Defender services surface cloud risks and exposed assets. Sentinel correlates security events, and Security Copilot helps analysts investigate incidents.",
+      "serviceIds": ["microsoft-sentinel", "defender-external-attack-surface-management", "microsoft-security-copilot", "microsoft-defender-for-cloud"]
+    }
+  ],
+  [
+    {
+      "label": "Health, energy and geospatial data",
+      "explanation": "These services understand specialized data such as clinical records, subsurface surveys, road networks and Earth observation imagery.",
+      "serviceIds": ["azure-maps", "microsoft-energy-data-services", "microsoft-planetary-computer-pro", "azure-health-data-services"]
+    },
+    {
+      "label": "IoT devices and digital models",
+      "explanation": "IoT Hub connects devices, Sphere supports connected microcontrollers, Windows for IoT runs on devices, and Digital Twins models physical environments.",
+      "serviceIds": ["azure-digital-twins", "azure-iot-hub", "azure-sphere", "windows-for-iot"]
+    },
+    {
+      "label": "Connect branches, datacenters and clouds",
+      "explanation": "VPN Gateway creates encrypted tunnels, ExpressRoute provides private circuits, Virtual WAN links sites through hubs, and Multicloud Interconnect links cloud networks.",
+      "serviceIds": ["azure-expressroute", "azure-virtual-wan", "azure-multicloud-interconnect", "azure-vpn-gateway"]
+    },
+    {
+      "label": "Batch jobs, VM fleets and spare compute capacity",
+      "explanation": "Batch schedules compute jobs, Scale Sets and Compute Fleet provision groups of VMs, and Spot VMs supply interruptible capacity for flexible workloads.",
+      "serviceIds": ["azure-compute-fleet", "batch", "azure-spot-virtual-machines", "virtual-machine-scale-sets"]
+    }
+  ],
+  [
+    {
+      "label": "Manage Azure storage accounts and their data",
+      "explanation": "Storage Accounts hold data, Storage Explorer browses it, Storage Discovery analyzes it across accounts, and Storage Actions automates bulk tasks.",
+      "serviceIds": ["storage-accounts", "storage-explorer", "azure-storage-discovery", "azure-storage-actions"]
+    },
+    {
+      "label": "Integrate applications, APIs and workflows",
+      "explanation": "Logic Apps orchestrates workflows, API Management publishes interfaces, Service Bus carries messages, and Event Grid distributes events.",
+      "serviceIds": ["logic-apps", "service-bus", "event-grid", "api-management"]
+    },
+    {
+      "label": "Business intelligence models and reports",
+      "explanation": "Analysis Services hosts semantic models, Power BI builds reports, Power BI Embedded puts reports in apps, and Fabric brings Power BI together with data engineering.",
+      "serviceIds": ["azure-analysis-services", "power-bi-embedded", "microsoft-fabric", "power-bi"]
+    },
+    {
+      "label": "Prepare for, test and recover from failures",
+      "explanation": "Resiliency Manager tracks recovery goals, Chaos Studio simulates failures, Backup restores saved data, and Site Recovery orchestrates failover.",
+      "serviceIds": ["azure-chaos-studio", "azure-backup", "azure-infrastructure-resiliency-manager", "azure-site-recovery"]
+    }
+  ]
+]

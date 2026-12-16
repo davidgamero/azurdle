@@ -1,0 +1,112 @@
+[
+  [
+    {
+      "label": "Distribute traffic across endpoints",
+      "explanation": "Load Balancer distributes TCP and UDP flows. Application Gateway and Front Door route web requests, while Traffic Manager steers clients through DNS.",
+      "serviceIds": ["azure-load-balancer", "azure-application-gateway", "azure-front-door", "azure-traffic-manager"]
+    },
+    {
+      "label": "Mount a shared file system",
+      "explanation": "Azure Files and NetApp Files serve network shares. Managed Lustre provides parallel file access, and Data Lake Storage supports NFS 3.0 mounts on eligible accounts.",
+      "serviceIds": ["azure-files", "azure-netapp-files", "azure-managed-lustre", "azure-data-lake-storage"]
+    },
+    {
+      "label": "Run a managed relational database",
+      "explanation": "Azure manages the database engine and routine maintenance for these SQL Server, MySQL and PostgreSQL offerings.",
+      "serviceIds": ["azure-sql-database", "azure-sql-managed-instance", "azure-database-for-mysql", "azure-database-for-postgresql"]
+    },
+    {
+      "label": "Azure DevOps suite tools",
+      "explanation": "Boards tracks work, Repos stores source code, Pipelines automates builds and deployments, and Artifacts hosts packages.",
+      "serviceIds": ["azure-boards", "azure-repos", "azure-pipelines", "azure-artifacts"]
+    }
+  ],
+  [
+    {
+      "label": "Run container workloads",
+      "explanation": "Container Instances runs container groups directly. Container Apps abstracts orchestration, while AKS and Red Hat OpenShift offer managed cluster platforms.",
+      "serviceIds": ["azure-container-instances", "azure-container-apps", "azure-kubernetes-service-aks", "azure-red-hat-openshift"]
+    },
+    {
+      "label": "Exchange messages and events between systems",
+      "explanation": "Queue Storage and Service Bus buffer messages, Event Grid routes events to subscribers, and Event Hubs ingests high-volume streams.",
+      "serviceIds": ["queue-storage", "service-bus", "event-grid", "event-hubs"]
+    },
+    {
+      "label": "Firewalls and DDoS defense",
+      "explanation": "Azure Firewall filters network traffic, Firewall Manager centralizes policy, Web Application Firewall inspects HTTP requests, and DDoS Protection mitigates traffic floods.",
+      "serviceIds": ["azure-firewall", "azure-firewall-manager", "azure-web-application-firewall", "azure-ddos-protection"]
+    },
+    {
+      "label": "Microsoft Entra identity services",
+      "explanation": "Entra ID handles sign-in, External ID supports customers and partners, Domain Services provides managed domains, and Verified ID issues and verifies digital credentials.",
+      "serviceIds": ["microsoft-entra-id-formerly-azure-ad", "microsoft-entra-external-id", "microsoft-entra-domain-services", "microsoft-entra-verified-id"]
+    }
+  ],
+  [
+    {
+      "label": "Provision VM capacity",
+      "explanation": "Choose individual VMs, scale out with a scale set, use spare capacity at a discount with Spot VMs, or get a physical server dedicated to your organization with Dedicated Host.",
+      "serviceIds": ["virtual-machines", "virtual-machine-scale-sets", "azure-spot-virtual-machines", "azure-dedicated-host"]
+    },
+    {
+      "label": "Host web apps or API code",
+      "explanation": "App Service hosts web back ends, Static Web Apps pairs front ends with APIs, Functions runs HTTP handlers, and Spring Apps hosts Spring applications.",
+      "serviceIds": ["app-service", "static-web-apps", "azure-functions", "azure-spring-apps"]
+    },
+    {
+      "label": "Monitor and diagnose running systems",
+      "explanation": "Monitor collects telemetry, Managed Grafana visualizes it, Network Watcher diagnoses connectivity, and SRE Agent investigates incidents.",
+      "serviceIds": ["azure-monitor", "azure-managed-grafana", "azure-network-watcher", "azure-sre-agent"]
+    },
+    {
+      "label": "Migrate data or relocate resources",
+      "explanation": "Data Box moves data on physical devices, Storage Mover copies files online, Database Migration Service transfers databases, and Resource Mover relocates resources across regions.",
+      "serviceIds": ["azure-data-box", "azure-storage-mover", "azure-database-migration-service", "azure-resource-mover"]
+    }
+  ],
+  [
+    {
+      "label": "Interactive developer workspaces and tools",
+      "explanation": "Visual Studio and VS Code let you edit and debug code. Dev Box provides a cloud workstation, and Cloud Shell provides a browser-based terminal.",
+      "serviceIds": ["visual-studio", "visual-studio-code", "microsoft-dev-box", "cloud-shell"]
+    },
+    {
+      "label": "Object and block storage",
+      "explanation": "Blob Storage stores objects, with Archive as a tier for rarely read blobs. Disk Storage and Elastic SAN expose block storage to workloads.",
+      "serviceIds": ["azure-blob-storage", "archive-storage", "azure-disk-storage", "azure-elastic-san"]
+    },
+    {
+      "label": "Connect networks and private endpoints",
+      "explanation": "Virtual Network provides private address space. VPN Gateway and ExpressRoute connect networks to Azure, while Private Link brings services into a network through private endpoints.",
+      "serviceIds": ["azure-virtual-network", "azure-vpn-gateway", "azure-expressroute", "azure-private-link"]
+    },
+    {
+      "label": "Connect and manage IoT devices",
+      "explanation": "IoT Hub connects devices, IoT Central provides a managed application platform, IoT Edge runs modules on devices, and IoT Operations handles industrial edge data.",
+      "serviceIds": ["azure-iot-hub", "azure-iot-central", "azure-iot-edge", "azure-iot-operations"]
+    }
+  ],
+  [
+    {
+      "label": "NoSQL databases and caches",
+      "explanation": "Cosmos DB supports document workloads, Table Storage stores keyed entities, managed Cassandra organizes wide rows, and Redis keeps data in memory for fast access.",
+      "serviceIds": ["azure-cosmos-db", "table-storage", "azure-managed-instance-for-apache-cassandra", "azure-managed-redis"]
+    },
+    {
+      "label": "Deliver live updates and messages to app users",
+      "explanation": "SignalR Service and Web PubSub push live updates to connected clients. Notification Hubs sends mobile push notifications, and Communication Services adds chat, calling and SMS.",
+      "serviceIds": ["azure-signalr-service", "azure-web-pubsub", "notification-hubs", "azure-communication-services"]
+    },
+    {
+      "label": "Deploy and govern Azure resources",
+      "explanation": "Resource Manager processes deployments, ARM templates describe resources, Policy enforces rules, and Blueprints bundles governance settings with deployment artifacts.",
+      "serviceIds": ["azure-resource-manager", "azure-resource-manager-templates", "azure-policy", "azure-blueprints"]
+    },
+    {
+      "label": "Analyze large datasets and streams",
+      "explanation": "Data Explorer queries telemetry, Stream Analytics processes events in motion, Databricks runs distributed data jobs, and Synapse combines SQL warehousing with Spark analytics.",
+      "serviceIds": ["azure-data-explorer", "azure-stream-analytics", "azure-databricks", "azure-synapse-analytics"]
+    }
+  ]
+]

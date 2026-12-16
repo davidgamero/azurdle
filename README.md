@@ -8,7 +8,25 @@ A daily Azure-service guessing game with a compact Azure Portal-inspired interfa
 Built with React, TypeScript, and Vite. Runs entirely on static GitHub Pages:
 no backend, account, API keys, or runtime requests to Microsoft.
 
-## Play
+## Games
+
+Use the three tabs to switch games. Each has its own daily progress and statistics,
+practice mode, instructions, and spoiler-free results. Daily puzzles change at
+00:00 UTC. Use **Game → Practice** to resume a practice board or **Copy link**
+to share it with someone who has their own progress.
+
+- [Azurdle](https://azurdle.cloud/): guess a service from five clues.
+- [AzConnect](https://azurdle.cloud/?game=azconnect): select a theme, then pick
+  four services that fit. A miss tells you how many matched. Five misses end
+  the round; three completed themes automatically finish the fourth. The ten
+  authored boards rotate every ten days. Practice lets you choose and replay
+  any board, e.g. `?game=azconnect&board=3`.
+- [Guess the Icon](https://azurdle.cloud/?game=icons): find a named service
+  in a 4×4 grid of distinct icons. Five guesses; yellow indicates a shared
+  category, red means none, and green marks the correct icon. Practice links
+  use a grid seed, e.g. `?game=icons&round=i1-1234abcd`.
+
+## Play Azurdle
 
 On your first visit, choose **Let's do it** in the welcome dialog to get started.
 The welcome is remembered in this browser.
@@ -167,6 +185,33 @@ eligible transposition typo; browser coverage verifies every service can be
 highlighted and broad searches are not truncated.
 Service icons are bundled
 locally; the interface uses system fonts.
+
+## Reuse the service catalog
+
+Import from `src/catalog.ts` for every game. This module has no React, routing,
+storage, or puzzle dependencies. It reads one JSON snapshot; all games use
+the same assets in `public/icons/`.
+
+```ts
+import { byId, displayName, guessFeedback, iconUrl, searchServices } from './catalog';
+
+const service = byId.get('azure-functions')!;
+const label = displayName(service); // Functions
+const image = iconUrl(service); // respects the Vite deployment base
+const alternatives = searchServices('AKS');
+const overlap = guessFeedback(service.id, 'azure-container-apps').sharedCategories;
+```
+
+Use `services` for text games, `servicesWithIcons` for visual games, `iconKey`
+to deduplicate shared artwork, `categories` for the filter list, and `Service`
+as the TypeScript type. React views can render `<ServiceIcon service={service}/>`
+from `src/components.tsx`. For another project, take `catalog.ts`,
+`data/catalog.json`, `public/icons/` and the third-party notices together;
+`iconUrl(service, '/assets/')` can override the public base directory.
+
+AzConnect boards in `src/data/azconnect-{a,b}.json` reference services by ID.
+Keep board order stable for practice links. Tests check the IDs, group uniqueness,
+and completion of each board. Review theme clarity by hand when adding boards.
 
 ## Catalog and scraper
 

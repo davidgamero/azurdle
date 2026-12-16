@@ -1,0 +1,23 @@
+.icon-prompt { margin: 0 0 16px; text-align: center; font-size: 21px; overflow-wrap: anywhere; }
+.icon-prompt span { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.icon-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 10px); max-width: 450px; margin: auto; }
+.icon-choice { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid var(--border); border-radius: 5px; background: white; touch-action: manipulation; }
+.icon-choice .service-icon { position: absolute; width: 60%; height: 60%; object-fit: contain; }
+.icon-choice[aria-disabled=true] { cursor: default; opacity: 1; }
+@media (hover: hover) {
+  .icon-choice[aria-disabled=false]:hover { background: #eef6fd; border-color: var(--blue); }
+}
+.icon-game .correct { --tone: #176537; --tint: #dcf5e5; --edge: #289251; }
+.icon-game .close { --tone: #705000; --tint: #fff2bc; --edge: #d3a100; }
+.icon-game .wrong { --tone: #9f2733; --tint: #ffe5e7; --edge: #c8424c; }
+.icon-choice:is(.correct,.close,.wrong), .icon-history li { background: var(--tint); border-color: var(--edge); }
+.icon-choice span { position: absolute; bottom: 0; right: 0; background: var(--tone); color: white; font-size: 12px; font-weight: bold; padding: 1px 4px; border-radius: 4px 0 2px; }
+.icon-history { padding: 0; margin: 0; }
+.icon-history li { display: grid; align-items: center; grid-template-columns: auto 24px 1fr minmax(0, 40%); gap: 8px; margin-top: 8px; padding: 8px; border-left: 3px solid var(--edge); font-size: 14px; overflow-wrap: anywhere; }
+.icon-history .service-icon { width: 24px; height: 24px; object-fit: contain; }
+.icon-history strong { color: var(--tone); text-align: right; font-size: 13px; }
+@media (max-width: 480px) {
+  .icon-history li { grid-template-columns: auto 24px 1fr; row-gap: 2px; }
+  .icon-history strong { grid-column: 3; text-align: left; }
+  .icon-prompt { font-size: 18px; }
+}

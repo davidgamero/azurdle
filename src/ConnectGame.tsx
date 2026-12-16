@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from 'react';
+import type { DailyRecord } from './game';
+import { byId, displayName } from './catalog';
+import { boards, canCheck, connectNumber, missLimit, restoreChecks, score } from './connect';
+
+export function ConnectHelp() {
+  return <>
+    <h2>Connect services to their jobs.</h2>
+    <p>Pick a theme, select four services that fit it, then check the connection. Each service belongs to one theme on this board.</p>
+    <p>A miss tells you how many fit. Swap services and try again. Connect three themes to complete the last one automatically. Five misses reveal the solution.</p>
+    <p>Daily boards rotate at 00:00 UTC. Practice lets you choose any board without affecting your streak.</p>
+  </>;
+}
+
+function shuffle(ids: string[]) {
+  const result = [...ids];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+type Props = {
+  date: string; index: number; daily: boolean; openBoard: (index: number) => void;
+  next: () => void; onRecord: (record: DailyRecord) => void;
+};
+
+export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: Props) {
+  const board = boards[index];
+  const key = `azconnect:v1:${daily ? date : `practice:${index}`}`;
+  const [checks, setChecks] = useState(() => {
+    try { return restoreChecks(board, localStorage.getItem(key)); } catch { return []; }
+  });
+  const { solved, matches, misses, won, finished, remaining } = score(board, checks);
+  const [theme, setTheme] = useState(() => board.findIndex((_, i) => !solved.has(i)));
+  const [picked, setPicked] = useState<string[]>([]);
+  const [order, setOrder] = useState(() => shuffle(remaining));
+  const [notice, setNotice] = useState('');
+  const [manual, setManual] = useState('');
+  const [storageFailed, setStorageFailed] = useState(false);
+  const top = useRef<HTMLHeadingElement>(null);
+  const link = new URL(daily ? '?game=azconnect' : `?game=azconnect&board=${index + 1}`, location.href).href;
+  const title = daily ? `AzConnect #${connectNumber(date)}` : `AzConnect practice #${index + 1}`;
+  const result = `${title} · ${won ? 4 : solved.size}/4\n${matches.map(n => n === 4 ? '🔗' : `${n}/4`).join(' ')}`;
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(checks)); } catch { setStorageFailed(true); }
+    // Store wins in the five existing distribution bins (zero through four misses).
+    if (daily && finished) onRecord({ date, won, attempts: won ? misses + 1 : missLimit });
+  }, [checks, key, daily, finished, date, won, misses]);
+
+  function check() {
+    const attempt = { theme, ids: picked };
+    if (!canCheck(board, checks, attempt)) return;
+    const updated = [...checks, attempt];
+    const state = score(board, updated);
+    setChecks(updated);
+    const count = state.matches.at(-1);
+    if (count === 4) {
+      setPicked([]);
+      setTheme(board.findIndex((_, i) => !state.solved.has(i)));
+      setNotice(`${board[theme].label} connected!`);
+    } else setNotice(state.finished ? '' : `${count} of 4 fit. Swap a service and try again.`);
+    if (count === 4 || state.finished) {
+      top.current?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  async function copy(value: string) {
+    setManual('');
+    try { await navigator.clipboard.writeText(value); setNotice('Copied!'); }
+    catch { setManual(value); setNotice('Select and copy below.'); }
+  }
+  async function share() {
+    if (navigator.share) {
+      try { await navigator.share({ text: result, url: link }); setNotice('Shared!'); return; }
+      catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
+    }
+    await copy(`${result}\n${link}`);
+  }
+  const duplicate = picked.length === 4 && !canCheck(board, checks, { theme, ids: picked });
+  return <div className="game-content connect">
+    <header className="game-heading"><h1 ref={top} tabIndex={-1}>AzConnect</h1>
+      <span className="attempt-counter">{won ? 4 : solved.size}/4 connected · {misses}/{missLimit} misses</span>
+    </header>
+    {!daily && <div className="practice-share-row">
+      <select aria-label="Practice board" className="portal-button" value={index} onChange={e => openBoard(Number(e.target.value))}>
+        {boards.map((_, i) => <option key={i} value={i}>Board {i + 1} of {boards.length}</option>)}
+      </select>
+      <button className="portal-button" onClick={() => copy(link)}>Copy link</button>
+    </div>}
+    {finished ? <section className="connect-result" aria-label="Game result">
+      <h2>{won ? 'All themes connected!' : 'Five misses — here are the connections'}</h2>
+      <div className="game-actions result-actions">
+        <button className="portal-button primary" onClick={share}>Share result</button>
+        <button className="portal-button" onClick={() => copy(`${result}\n${link}`)}>Copy result</button>
+        <button className="portal-button next-game" onClick={next}>{daily ? 'Try practice' : 'Next board'} →</button>
+      </div>
+      {daily ? <p className="next-puzzle">Next daily at 00:00 UTC</p> : <button className="portal-button" onClick={() => {
+        setChecks([]); setPicked([]); setTheme(0); setNotice(''); setManual(''); setOrder(shuffle(board.flatMap(g => g.serviceIds)));
+      }}>Replay board</button>}
+    </section> : <>
+      <p>Pick a theme, then connect four matching services.</p>
+      <div className="connect-themes" role="group" aria-label="Themes">
+        {board.map((group, i) => !solved.has(i) && <button key={i} aria-pressed={theme === i} onClick={() => {
+          if (theme !== i) { setTheme(i); setPicked([]); setNotice(''); }
+        }}>{group.label}</button>)}
+      </div>
+      <div className="connect-tiles" role="group" aria-label={board[theme].label}>
+        {order.filter(id => remaining.includes(id)).map(id => {
+          const selected = picked.includes(id);
+          return <button key={id} aria-pressed={selected} disabled={!selected && picked.length === 4} onClick={() => {
+            setPicked(selected ? picked.filter(value => value !== id) : [...picked, id]); setNotice('');
+          }}>{displayName(byId.get(id)!)}</button>;
+        })}
+      </div>
+    </>}
+    <div className="connect-controls">
+      <div role="status">{notice || (duplicate ? 'Already checked. Try a different set.' : '')}</div>
+      {manual && <textarea aria-label="Copy manually" className="practice-link" readOnly value={manual} onFocus={event => event.target.select()}/>}
+      {!finished && <div className="connect-buttons">
+        <button className="portal-button" onClick={() => setOrder(shuffle(order))}>Shuffle</button>
+        <button className="portal-button" onClick={() => { setPicked([]); setNotice(''); }}>Clear</button>
+        <button className="portal-button primary" disabled={picked.length !== 4 || duplicate} onClick={check}>Check {picked.length}/4</button>
+      </div>}
+    </div>
+    {board.map((group, i) => (finished || solved.has(i)) && <section className={`connection ${won || solved.has(i) ? 'solved' : ''}`} key={i}>
+      <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
+      <strong>{group.serviceIds.map(id => byId.get(id)!.name).join(' · ')}</strong>
+      <p>{group.explanation}</p>
+    </section>)}
+    {storageFailed && <p role="status">Storage unavailable. Progress won’t be saved.</p>}
+  </div>;
+}

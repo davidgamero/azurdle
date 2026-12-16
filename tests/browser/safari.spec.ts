@@ -76,7 +76,8 @@ test('short Safari layouts merge navigation into the header without losing menu 
   await expect(header.getByRole('menuitem', { name: 'Game', exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Open navigation' })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.game-panel').getByRole('navigation')).toBeVisible();
+  await expect(page.locator('.game-panel').getByRole('navigation', { name: 'Application menu' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Games' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

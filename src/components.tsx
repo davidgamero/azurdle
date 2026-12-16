@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from 'react';
-import { searchServices, type Service } from './game';
+import { displayName, iconUrl, searchServices, type Service } from './catalog';
 
 export function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
@@ -25,7 +25,7 @@ export function PortalIcon({ kind, size = 24 }: { kind: 'computer' | 'folder' | 
 }
 
 export function ServiceIcon({ service, mystery = false }: { service: Service; mystery?: boolean }) {
-  return <img className="service-icon" src={`${import.meta.env.BASE_URL}${service.icon}`} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
+  return <img className="service-icon" src={iconUrl(service)} alt={mystery ? 'Mystery Azure service icon' : ''} draggable="false" />;
 }
 
 type MenuItem = { label: string; icon: Parameters<typeof PortalIcon>[0]['kind']; action: () => void; checked?: boolean; divider?: boolean };
@@ -176,7 +176,7 @@ export function GuessInput({ excluded, onGuess, onSkip, lastAttempt }: { exclude
       <div className="autocomplete" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
         <div className="input-shell"><input id="service-search" ref={inputRef} role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls="service-options" aria-activedescendant={expanded && results[active] ? `option-${results[active].id}` : undefined} aria-describedby="search-hint" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" placeholder="Search Azure services…" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0); setError(''); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown}/></div>
         {expanded && <ul id="service-options" role="listbox" aria-label="Azure services" ref={listRef} className="suggestions">
-          {results.map((service, index) => <li id={`option-${service.id}`} key={service.id} role="option" aria-selected={index === active} data-index={index} className={index === active ? 'active' : ''} onMouseDown={(event) => event.preventDefault()} onClick={() => submit(service)}><span>{service.name.replace(/^Azure\s+/i, '')}</span></li>)}
+          {results.map((service, index) => <li id={`option-${service.id}`} key={service.id} role="option" aria-selected={index === active} data-index={index} className={index === active ? 'active' : ''} onMouseDown={(event) => event.preventDefault()} onClick={() => submit(service)}><span>{displayName(service)}</span></li>)}
           {!results.length && <li className="no-results" role="presentation">No matching services. Try a shorter name or acronym.</li>}
         </ul>}
       </div>
