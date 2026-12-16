@@ -91,7 +91,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
     return () => window.clearTimeout(timer);
   }, [toast, checks]);
 
-  // Move each intact square from its previous position into the solved row.
+  // Center each service over its original tile before moving it into the bar.
   useLayoutEffect(() => {
     const root = panel.current;
     if (!root || !positions.current.size) return;
@@ -104,7 +104,8 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
         const from = positions.current.get(item.dataset.service!);
         if (!from) continue;
         const to = item.getBoundingClientRect();
-        const x = from.left - to.left, y = from.top - to.top;
+        const x = from.left - to.left + (from.width - to.width) / 2;
+        const y = from.top - to.top + (from.height - to.height) / 2;
         item.animate([
           { transform: `translate(${x}px, ${y}px)` },
           { transform: 'none' },
@@ -171,7 +172,7 @@ export function ConnectGame({ date, index, daily, openBoard, next, onRecord }: P
       const group = board[i];
       return <section className="connection" data-color={i} key={i} tabIndex={-1} aria-label={group.label}>
         <h2>{won || solved.has(i) ? '✓' : '○'} {group.label}</h2>
-        <div className="connect-tiles connection-services">{group.serviceIds.map(id => {
+        <div className="connection-services">{group.serviceIds.map(id => {
           const service = byId.get(id)!;
           return <div key={id} data-service={id} title={service.name}><TileContent service={service}/></div>;
         })}</div>

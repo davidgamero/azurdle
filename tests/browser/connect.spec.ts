@@ -41,13 +41,13 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   await expect(page.getByText('One away')).toBeHidden();
   await expect(page.locator('.connection')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear' }).click();
-  const originalSide = await page.locator('.connect-tiles button').first().evaluate(tile => tile.getBoundingClientRect().width);
+  const gridWidth = await page.locator('.connect-tiles').evaluate(grid => grid.clientWidth);
   await pick(board[3].serviceIds);
   await expect(page.locator('.connection h2')).toContainText(board[3].label);
   const solvedTiles = page.locator('.connection-services > [data-service]');
   await expect(solvedTiles).toHaveCount(4);
   expect(await solvedTiles.first().evaluate(node => node.getAnimations().length)).toBeGreaterThan(0);
-  const firstColor = await solvedTiles.first().evaluate(tile => getComputedStyle(tile).backgroundColor);
+  const firstColor = await page.locator('.connection').evaluate(bar => getComputedStyle(bar).backgroundColor);
   await page.reload();
   await page.getByText('Why they connect').click();
   await expect(page.locator('.connection')).toContainText(board[3].explanation);
@@ -57,19 +57,17 @@ test('AzConnect tab, feedback, daily win, persistence, stats and practice boards
   await pick(board[2].serviceIds);
   await expect(page.locator('.connection')).toHaveCount(4);
   await expect(solvedTiles.locator('img')).toHaveCount(16);
-  const rows = await page.locator('.connection-services').evaluateAll(groups => groups.map(group =>
-    Array.from(group.querySelectorAll<HTMLElement>('[data-service]'), tile => ({ color: getComputedStyle(tile).backgroundColor,
-      width: tile.offsetWidth, height: tile.offsetHeight, top: tile.offsetTop }))));
-  expect(rows[0][0].color).toBe(firstColor);
-  expect(new Set(rows.map(row => row[0].color)).size).toBe(4);
+  const rows = await page.locator('.connection').evaluateAll(groups => groups.map(group => ({
+    color: getComputedStyle(group).backgroundColor, width: group.clientWidth,
+    entries: group.querySelectorAll('[data-service]').length, overflow: group.scrollWidth > group.clientWidth,
+  })));
+  expect(rows[0].color).toBe(firstColor);
+  expect(new Set(rows.map(row => row.color)).size).toBe(4);
   for (const row of rows) {
-    expect(new Set(row.map(tile => tile.top)).size).toBe(1);
-    expect(new Set(row.map(tile => tile.color)).size).toBe(1);
-    expect(row[0].color).toMatch(/^rgb\(/);
-    for (const tile of row) {
-      expect(tile.width).toBe(Math.round(originalSide));
-      expect(tile.height).toBe(tile.width);
-    }
+    expect(row.width).toBe(gridWidth);
+    expect(row.entries).toBe(4);
+    expect(row.color).toMatch(/^rgb\(/);
+    expect(row.overflow).toBe(false);
   }
   await expect(page.getByText('All themes connected!')).toBeVisible();
   const toggle = page.getByRole('button', { name: 'Open navigation' });

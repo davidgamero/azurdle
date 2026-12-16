@@ -31,6 +31,15 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .brand:focus-visible { outline-color: white; }
 .brand-links { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .brand-links .brand { flex-shrink: 0; }
+.compact-header .brand-links { flex: 1; container: brand-space / inline-size; }
+@container brand-space (max-width: 295px) {
+  .brand-domain { display: none; }
+}
+@media (max-width: 620px) {
+  @container brand-space (min-width: 214px) {
+    .brand-domain { display: inline; }
+  }
+}
 .header-github { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 8px; border-radius: 3px; color: #d7e7f6; font-size: 13px; white-space: nowrap; text-decoration: none; }
 .header-github:hover { background: #294054; color: white; }
 .header-github:focus-visible { outline-color: white; }
@@ -304,18 +313,24 @@ svg { vertical-align: middle; flex-shrink: 0; }
 .connect-buttons { display: flex; gap: 8px; }
 .connect-buttons button { min-height: 44px; padding: 8px 12px; }
 .connect-buttons .primary { margin-left: auto; }
-.connection { --fill: #84caff; --ink: #054781; margin: 12px auto; max-width: 580px; color: var(--ink); text-align: center; font-size: 13px; line-height: 1.4; }
-.connection[data-color="1"] { --fill: #66d9bd; --ink: #006054; }
-.connection[data-color="2"] { --fill: #ffb36b; --ink: #8c3706; }
-.connection[data-color="3"] { --fill: #f79dbb; --ink: #842349; }
-.connection h2 { margin: 0 0 5px; font-size: 16px; }
-.connection-services > [data-service] { position: relative; z-index: 2; background: var(--fill); border-color: var(--fill); color: #102536; }
-.connection summary { cursor: pointer; font-size: 12px; padding-top: 4px; }
+.connection { --fill: #84caff; margin: 8px auto; max-width: 580px; padding: 12px; border-radius: 6px; background: var(--fill); color: #102536; text-align: center; font-size: 13px; line-height: 1.4; }
+.connection[data-color="1"] { --fill: #66d9bd; }
+.connection[data-color="2"] { --fill: #ffb36b; }
+.connection[data-color="3"] { --fill: #f79dbb; }
+.connection h2 { margin: 0 0 8px; color: black; font-size: 17px; font-weight: 700; }
+.connection-services { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.connection-services > [data-service] { display: flex; gap: 5px; align-items: center; position: relative; z-index: 2; max-width: 100%; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.connection-services .service-icon, .connection-services .connect-monogram { flex: none; width: 23px; height: 23px; border-radius: 5px; font-size: 9px; }
+.connection-services .service-icon { padding: 3px; background: white; object-fit: contain; }
+.connection summary { cursor: pointer; font-size: 12px; padding-top: 8px; }
 .connection p { margin: 6px 0 0; }
 .connect-result { text-align: center; }
 @media (max-width: 610px) {
   .connect { padding: 16px 10px; }
   .connect-tiles { gap: 4px; }
+  .connection { padding: 10px; }
+  .connection h2 { font-size: 16px; }
+  .connection-services { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
   .connect-buttons button { padding: 7px; }
 }
 @media (max-width: 360px) {
